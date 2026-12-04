@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import http from '@/api/http'
 import { fetchUsers } from '@/api/user'
 import { fetchFavorites } from '@/api/favorite'
 import { useUserStore } from '@/stores/user'
@@ -13,8 +14,18 @@ export const useAuth = () => {
   const favoriteStore = useFavoriteStore()
 
   const login = async ({ username, password, role }) => {
-    const users = await fetchUsers({ username, password }, { silent: true })
-    const found = users[0]
+    let found
+    try {
+      const { data } = await http.post('/auth/login', { username, password }, { silent: true })
+      found = data
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        const users = await fetchUsers({ username, password }, { silent: true })
+        found = users[0]
+      } else {
+        throw new Error(err?.response?.data?.message || '账号或密码不正确')
+      }
+    }
     if (!found) {
       throw new Error('账号或密码不正确')
     }

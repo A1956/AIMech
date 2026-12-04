@@ -1,0 +1,41 @@
+/* 动效基础层：入场初态、动画期合成提示、减少动效全局降级 */
+
+.motion-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.motion-animating {
+  will-change: opacity, transform;
+  backface-visibility: hidden;
+}
+
+/* 案例详情参数表进入吸顶阅读区时高亮 */
+.case-param-panel {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.case-param-panel.is-stuck-highlight {
+  border-color: rgba(14, 124, 134, 0.55);
+  box-shadow: var(--bio-shadow), 0 0 0 1px rgba(31, 169, 122, 0.16);
+}
+
+html.dark .case-param-panel.is-stuck-highlight {
+  border-color: rgba(123, 224, 173, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

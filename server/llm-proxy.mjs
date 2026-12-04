@@ -2,6 +2,8 @@ import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
+import { handleAiChat } from './ai-chat.mjs'
+import { handleAiStructure } from './ai-structure.mjs'
 
 const HOST = '127.0.0.1'
 const MAX_BODY_BYTES = 1024 * 1024
@@ -110,6 +112,17 @@ export const createLlmProxyServer = (config = process.env) => {
 
     try {
       const body = await readJson(req)
+
+      if (pathname === '/llm/ai/chat') {
+        await handleAiChat(config, body, res)
+        return
+      }
+
+      if (pathname === '/llm/ai/structure') {
+        await handleAiStructure(config, body, res)
+        return
+      }
+
       if (pathname === '/llm/chat/completions') {
         const apiKey = config.DEEPSEEK_API_KEY?.trim()
         if (!apiKey) {
@@ -118,6 +131,7 @@ export const createLlmProxyServer = (config = process.env) => {
           })
           return
         }
+
         if (
           !Array.isArray(body.messages) ||
           body.messages.length > 32 ||

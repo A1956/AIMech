@@ -1,6 +1,6 @@
 /** 全站命名（用户选定；路由 path 不变） */
-export const PRODUCT_TAGLINE = '仿生机械设计AI助教平台'
-export const PRODUCT_NAME = 'AIMech'
+export const PRODUCT_TAGLINE = '机械与机器人专业智能学习平台'
+export const PRODUCT_NAME = 'AIMech仿生机械设计智能学习平台'
 
 export const PAGE_TITLES = {
   login: '登录',
