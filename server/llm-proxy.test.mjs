@@ -114,3 +114,56 @@ test('proxies OpenAI-compatible TTS credentials and returns audio', async (t) =>
   assert.equal(received.body.model, 'test-tts')
   assert.equal(received.body.input, 'hello')
 })
+
+test('reports vision and ASR availability and forwards vision messages', async (t) => {
+  let received
+  const upstream = createServer(async (req, res) => {
+    received = { authorization: req.headers.authorization, body: await readBody(req) }
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    res.end('data: [DONE]\n\n')
+  })
+  const upstreamUrl = await listen(upstream)
+  const proxy = createLlmProxyServer({
+    VISION_API_KEY: 'test-vision-key',
+    VISION_MODEL: 'test-vision-model',
+    VISION_BASE_URL: upstreamUrl,
+  })
+  const proxyUrl = await listen(proxy)
+  t.after(async () => {
+    await close(proxy)
+    await close(upstream)
+  })
+
+  const visionStatus = await fetch(`${proxyUrl}/llm/vision/status`)
+  assert.equal(visionStatus.status, 200)
+  assert.deepEqual(await visionStatus.json(), {
+    enabled: true,
+    model: 'test-vision-model',
+  })
+
+  const asrStatus = await fetch(`${proxyUrl}/llm/asr/status`)
+  assert.equal(asrStatus.status, 200)
+  assert.equal((await asrStatus.json()).provider, 'sherpa')
+
+  const response = await fetch(`${proxyUrl}/llm/vision/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: '分析结构' },
+            { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } },
+          ],
+        },
+      ],
+    }),
+  })
+
+  assert.equal(response.status, 200)
+  assert.equal(await response.text(), 'data: [DONE]\n\n')
+  assert.equal(received.authorization, 'Bearer test-vision-key')
+  assert.equal(received.body.model, 'test-vision-model')
+  assert.equal(received.body.stream, true)
+})

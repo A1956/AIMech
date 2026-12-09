@@ -1,3 +1,5 @@
+import { aiSdkEnabled, streamTutorAnswer } from '@/services/aiTransport'
+
 /** 同义检索词。回答正文仍从案例字段生成，避免和库里的表述两套说法。 */
 const KEYWORDS = {
   1: ['壁虎', '黏附', '粘附', '干黏', '干粘', '范德华', '剥离', '爬壁', 'gecko', 'spatula'],
@@ -243,11 +245,14 @@ const consumeDeepseekStream = async (response, onDelta) => {
  * @param {AbortSignal} [signal] 外部中断信号
  * @returns {Promise<{ ok: boolean, content: string, error: string }>}
  */
-export const askDeepseek = async (messages, onDelta, signal) => {
-  const { remoteEnabled, timeout } = getLlmConfig()
-  if (!remoteEnabled) {
-    return { ok: false, content: '', error: 'not_configured' }
-  }
+const requestChatStream = async (
+  endpoint,
+  messages,
+  onDelta,
+  signal,
+  notConfiguredError = 'not_configured',
+) => {
+  const { timeout } = getLlmConfig()
 
   const controller = new AbortController()
   activeController = controller
@@ -259,7 +264,7 @@ export const askDeepseek = async (messages, onDelta, signal) => {
   }
 
   try {
-    const response = await fetch('/llm/chat/completions', {
+    const response = await fetch(endpoint, {
       method: 'POST',
       signal: controller.signal,
       headers: {
@@ -271,7 +276,7 @@ export const askDeepseek = async (messages, onDelta, signal) => {
     })
 
     if (response.status === 503) {
-      return { ok: false, content: '', error: 'not_configured' }
+      return { ok: false, content: '', error: notConfiguredError }
     }
     if (response.status === 401 || response.status === 403) {
       return { ok: false, content: '', error: 'auth' }
@@ -321,18 +326,46 @@ export const askDeepseek = async (messages, onDelta, signal) => {
   }
 }
 
-const remoteErrorMessage = (code) => {
+/** 文本对话：DeepSeek（或兼容 OpenAI 的文本模型） */
+export const askDeepseek = async (messages, onDelta, signal) => {
+  if (!getLlmConfig().remoteEnabled) {
+    return { ok: false, content: '', error: 'not_configured' }
+  }
+  // 阶段四试点：AI SDK 路径（VITE_AI_SDK_ENABLED=true）。system 由服务端注入，
+  // 故剥离客户端 system；控制器注册进 activeController，保证 abortActiveReply 仍可中断。
+  if (aiSdkEnabled()) {
+    const controller = new AbortController()
+    activeController = controller
+    try {
+      return await streamTutorAnswer({
+        messages: messages.filter((message) => message.role !== 'system'),
+        signal: controller.signal,
+        onDelta,
+      })
+    } finally {
+      if (activeController === controller) activeController = null
+    }
+  }
+  return requestChatStream('/llm/chat/completions', messages, onDelta, signal)
+}
+
+/** 图像理解：OpenAI 兼容视觉模型（如 Qwen-VL / GLM-4V / gpt-4o） */
+export const askVision = (messages, onDelta, signal) =>
+  requestChatStream('/llm/vision/analyze', messages, onDelta, signal, 'vision_not_configured')
+
+const remoteErrorMessage = (code, label = 'DeepSeek') => {
   if (code === 'not_configured') return '未配置服务端 DeepSeek API Key，已使用本地案例引擎。'
-  if (code === 'auth') return '服务端 DeepSeek 鉴权失败，已回退本地引擎。'
-  if (code === 'limit') return 'DeepSeek 额度不足或请求过于频繁，已回退本地案例引擎。'
-  if (code === 'timeout') return 'DeepSeek 请求超时，已回退本地案例引擎。'
-  if (code === 'network') return '无法连接 DeepSeek 服务，已回退本地案例引擎。'
-  if (code === 'empty') return 'DeepSeek 返回空内容，已回退本地案例引擎。'
+  if (code === 'vision_not_configured') return '未配置视觉模型，图片未解析，已按文字使用本地案例引擎。'
+  if (code === 'auth') return `服务端 ${label} 鉴权失败，已回退本地引擎。`
+  if (code === 'limit') return `${label} 额度不足或请求过于频繁，已回退本地案例引擎。`
+  if (code === 'timeout') return `${label} 请求超时，已回退本地案例引擎。`
+  if (code === 'network') return `无法连接 ${label} 服务，已回退本地案例引擎。`
+  if (code === 'empty') return `${label} 返回空内容，已回退本地案例引擎。`
   if (code === 'aborted') return '已中断本次回答。'
   if (String(code).startsWith('http_')) {
-    return `DeepSeek 服务异常（${code.replace('http_', '')}），已回退本地案例引擎。`
+    return `${label} 服务异常（${code.replace('http_', '')}），已回退本地案例引擎。`
   }
-  return `DeepSeek 请求失败：${code}。已回退本地案例引擎。`
+  return `${label} 请求失败：${code}。已回退本地案例引擎。`
 }
 
 /**
@@ -359,7 +392,34 @@ const buildMessages = (question, cases, history = []) => {
 }
 
 /**
- * 回答优先级：DeepSeek 大模型 → 本地案例引擎。
+ * 组装多模态 messages：system（人设 + 案例库） + 历史文本 + 当前「文字 + 图片」。
+ * 图片只随当前轮发送，避免历史反复上传。
+ */
+const buildVisionMessages = (question, cases, history = [], images = []) => {
+  const inEnglish = isEnglishQuestion(question)
+  const langRule = inEnglish
+    ? 'Reply in English because the user asked in English.'
+    : '用户未用英语提问时，一律用中文回答，不要夹杂英文句子或英文复述。'
+
+  const system = `你是机械与机器人专业的仿生设计 AI 助教，名字叫「小智」。用户会附带产品照片、结构示意图或实验图像。请先客观描述图中与结构、尺度、材质、受力或流场相关的可见信息，再结合下面的案例机理给出可校核的分析与设计建议；不要编造图中不存在的细节和参数。${langRule}\n${catalog(cases)}`
+
+  const historyMessages = (history || [])
+    .filter((item) => item && typeof item.content === 'string' && item.content.trim())
+    .slice(-8)
+    .map((item) => ({ role: item.role === 'user' ? 'user' : 'assistant', content: item.content }))
+
+  const parts = []
+  const text = String(question || '').trim()
+  if (text) parts.push({ type: 'text', text })
+  images.slice(0, 2).forEach((url) => {
+    parts.push({ type: 'image_url', image_url: { url } })
+  })
+
+  return [{ role: 'system', content: system }, ...historyMessages, { role: 'user', content: parts }]
+}
+
+/**
+ * 回答优先级：带图 → 视觉模型 → 本地案例引擎；纯文字 → DeepSeek → 本地案例引擎。
  * 大模型失败或超时自动降级到本地，绝不把课堂问答卡死在第三方接口上。
  * @param {string} question
  * @param {Array} cases
@@ -367,13 +427,51 @@ const buildMessages = (question, cases, history = []) => {
  *   conversationId?: string|number,
  *   userId?: string|number,
  *   history?: Array<{role: string, content: string}>,
+ *   images?: string[],
  *   signal?: AbortSignal,
  *   onDelta?: (piece: string, full: string) => void,
  * }} [ctx]
- * @returns {Promise<{ content: string, refCaseId: number|null, source: 'remote'|'local', notice: string }>}
+ * @returns {Promise<{ content: string, refCaseId: number|null, source: 'remote'|'vision'|'local', notice: string }>}
  */
 export const createTutorReply = async (question, cases, ctx = {}) => {
-  const local = askLocalTutor(question, cases)
+  const images = Array.isArray(ctx.images) ? ctx.images.slice(0, 2) : []
+  const asked = String(question || '').trim()
+  const local = askLocalTutor(asked, cases)
+
+  // 带图片：走视觉模型，失败再退回本地文字检索
+  if (images.length) {
+    let full = ''
+    const messages = buildVisionMessages(asked, cases, ctx.history, images)
+    const remote = await askVision(
+      messages,
+      (piece) => {
+        full += piece
+        ctx.onDelta?.(piece, full)
+      },
+      ctx.signal,
+    )
+    if (remote.ok && remote.content.trim()) {
+      return {
+        content: remote.content,
+        refCaseId: local.refCaseId,
+        source: 'vision',
+        notice: '',
+      }
+    }
+    if (remote.error === 'aborted') {
+      return { ...local, source: 'local', notice: '' }
+    }
+    const notice = remote.error === 'timeout' ? '' : remoteErrorMessage(remote.error, '视觉模型')
+    const fallback = asked
+      ? local
+      : {
+          content:
+            '我收到了图片，但当前没有可用的视觉模型，无法解析图片内容。请管理员在服务端配置 VISION_MODEL（OpenAI 兼容视觉模型），或先用文字描述结构与工况。',
+          refCaseId: null,
+        }
+    // 纯图片提问时，正文已说明缺失视觉模型，不再重复提示
+    return { ...fallback, source: 'local', notice: asked ? notice : '' }
+  }
 
   if (!llmConfigured()) {
     return {

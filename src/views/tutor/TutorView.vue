@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Delete, Headset, Plus, Promotion, VideoPause } from '@element-plus/icons-vue'
+import { Delete, Headset, Microphone, Mute, Picture, Plus, Promotion, VideoPause } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchCases } from '@/api/case'
 import {
@@ -20,10 +20,12 @@ import { useAuth } from '@/composables/useAuth'
 import { useChatStream } from '@/composables/useChatStream'
 import { usePermission } from '@/composables/usePermission'
 import { usePoints } from '@/composables/usePoints'
+import { useServerSpeechInput } from '@/composables/useServerSpeechInput'
+import { useSpeechInput } from '@/composables/useSpeechInput'
 import { useTutorSpeech } from '@/composables/useTutorSpeech'
 import { SUGGESTED_PROMPTS } from '@/types'
 import { formatDate } from '@/utils/format'
-import { abortActiveReply, createTutorReply, llmConfigHint, llmConfigured } from '@/utils/tutorEngine'
+import { abortActiveReply, createTutorReply, llmConfigured } from '@/utils/tutorEngine'
 import { ttsConfigured } from '@/utils/ttsEngine'
 
 const router = useRouter()
@@ -48,6 +50,7 @@ const messages = ref([])
 const cases = ref([])
 const activeId = ref(null)
 const input = ref('')
+const inputRef = ref(null)
 const sending = ref(false)
 const waiting = ref(false)
 const msgLoading = ref(false)
@@ -59,6 +62,132 @@ const freePulse = ref(false)
 const quotaPulse = ref(false)
 let freePulseTimer = 0
 let quotaPulseTimer = 0
+
+/** 语音输入开始前的文本，识别结果追加在其后 */
+let voiceBaseText = ''
+const applyVoiceText = (text) => {
+  input.value = text ? `${voiceBaseText}${text}` : voiceBaseText
+}
+const {
+  supported: speechInputReady,
+  listening: speechListening,
+  interimText: speechInterim,
+  start: startSpeechInput,
+  stop: stopSpeechInput,
+  abort: abortSpeechInput,
+} = useSpeechInput({ onUpdate: applyVoiceText, onComplete: (text) => autoSendVoice(text) })
+const serverSpeech = useServerSpeechInput({
+  onUpdate: applyVoiceText,
+  onComplete: (text) => autoSendVoice(text),
+})
+
+/** 本机代理可用（百度或本地模型）时走服务端识别，否则回退浏览器 Web Speech */
+const voiceMode = computed(() => (serverSpeech.ready.value ? 'server' : 'browser'))
+const voiceReady = computed(() =>
+  voiceMode.value === 'server' ? serverSpeech.ready.value : speechInputReady.value,
+)
+const voiceListening = computed(() =>
+  voiceMode.value === 'server' ? serverSpeech.listening.value : speechListening.value,
+)
+const voiceTranscribing = computed(
+  () => voiceMode.value === 'server' && serverSpeech.transcribing.value,
+)
+const voiceSeconds = computed(() => Math.floor(serverSpeech.seconds.value))
+const voiceProviderLabel = computed(() =>
+  serverSpeech.provider.value === 'baidu'
+    ? '百度'
+    : serverSpeech.provider.value === 'sherpa'
+      ? '本地模型'
+      : '',
+)
+
+/* ---- 多模态：图片输入 ---- */
+const MAX_IMAGES = 2
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+const visionReady = ref(false)
+const visionModel = ref('')
+const attachments = ref([])
+const readingImage = ref(false)
+const fileInputRef = ref(null)
+
+const checkVision = async () => {
+  try {
+    const response = await fetch('/llm/vision/status')
+    const data = await response.json().catch(() => ({}))
+    visionReady.value = Boolean(data.enabled)
+    visionModel.value = data.model || ''
+  } catch {
+    visionReady.value = false
+    visionModel.value = ''
+  }
+}
+
+const pickImages = () => {
+  fileInputRef.value?.click()
+}
+
+/** 压缩到最长边 1280px 的 JPEG，控制请求体大小 */
+const compressImage = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const maxEdge = 1280
+        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(img.width * scale))
+        canvas.height = Math.max(1, Math.round(img.height * scale))
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      img.onerror = () => reject(new Error('图片读取失败'))
+      img.src = reader.result
+    }
+    reader.onerror = () => reject(new Error('图片读取失败'))
+    reader.readAsDataURL(file)
+  })
+
+const onPickImages = async (event) => {
+  const files = Array.from(event.target.files || [])
+  event.target.value = ''
+  if (!files.length) return
+  const room = MAX_IMAGES - attachments.value.length
+  if (room <= 0) {
+    ElMessage.warning(`一次最多附 ${MAX_IMAGES} 张图片`)
+    return
+  }
+  readingImage.value = true
+  try {
+    for (const file of files.slice(0, room)) {
+      if (!file.type.startsWith('image/')) {
+        ElMessage.warning('仅支持 png / jpg / webp 图片')
+        continue
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        ElMessage.warning('单张图片不要超过 8MB')
+        continue
+      }
+      const url = await compressImage(file)
+      if (url.length > 3.5 * 1024 * 1024) {
+        ElMessage.warning('图片压缩后仍过大，请换一张')
+        continue
+      }
+      attachments.value = [
+        ...attachments.value,
+        { id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url },
+      ]
+    }
+  } catch (error) {
+    ElMessage.warning(error.message || '图片处理失败')
+  } finally {
+    readingImage.value = false
+  }
+}
+
+const removeAttachment = (id) => {
+  attachments.value = attachments.value.filter((item) => item.id !== id)
+}
 
 watch(freeLeftToday, () => {
   if (!isStudent.value) return
@@ -77,10 +206,6 @@ watch(chatQuota, () => {
     quotaPulse.value = false
   }, 650)
 })
-
-const logLlmConfigOnce = () => {
-  console.log(llmConfigHint())
-}
 
 const scrollBottom = async () => {
   await nextTick()
@@ -196,11 +321,80 @@ const patchDraft = (draftId, partial) => {
   )
 }
 
-const send = async (preset = '') => {
+/* ---- 语音识别后自动发送：短暂撤销 / 修改窗口 ---- */
+const VOICE_UNDO_SECONDS = 8
+const voiceUndo = ref(null)
+const voiceUndoSeconds = ref(0)
+/** 发送序号：撤销后旧请求不再复位新一轮的状态 */
+let activeSendToken = 0
+let voiceUndoTimer = 0
+
+const clearVoiceUndo = () => {
+  window.clearInterval(voiceUndoTimer)
+  voiceUndoTimer = 0
+  voiceUndo.value = null
+  voiceUndoSeconds.value = 0
+}
+
+const startVoiceUndo = (state) => {
+  clearVoiceUndo()
+  voiceUndo.value = state
+  voiceUndoSeconds.value = VOICE_UNDO_SECONDS
+  voiceUndoTimer = window.setInterval(() => {
+    voiceUndoSeconds.value -= 1
+    if (voiceUndoSeconds.value <= 0) clearVoiceUndo()
+  }, 1000)
+}
+
+/** 撤销本次语音提问；edit=true 时把文本放回输入框继续修改 */
+const undoVoiceSend = (edit = false) => {
+  const state = voiceUndo.value
+  if (!state) return
+  state.cancelled = true
+  clearVoiceUndo()
+  cancel()
+  abortActiveReply()
+  stopSpeech()
+  waiting.value = false
+  sending.value = false
+  activeSendToken += 1
+  // 气泡可能已被落库后的真实 id 替换，两种 id 都要移除
+  const removedIds = [state.userId, state.draftId, state.persistedUserId, state.persistedAssistantId]
+  messages.value = messages.value.filter((item) => !removedIds.includes(item.id))
+  if (state.persistedUserId) {
+    removeMessage(state.persistedUserId, { silent: true }).catch(() => null)
+  }
+  if (state.persistedAssistantId) {
+    removeMessage(state.persistedAssistantId, { silent: true }).catch(() => null)
+  }
+  if (state.createdConversation) {
+    conversations.value = conversations.value.filter((item) => item.id !== state.conversationId)
+    if (activeId.value === state.conversationId) activeId.value = null
+    if (isPersistId(state.conversationId)) {
+      removeConversation(state.conversationId, { silent: true }).catch(() => null)
+    }
+  }
+  input.value = edit ? state.text : ''
+  if (edit) nextTick(() => inputRef.value?.focus())
+}
+
+/** 一次语音识别结束时自动发送；识别为空或忙时保持原样 */
+const autoSendVoice = () => {
+  if (sending.value || streaming.value || waiting.value) return
+  const text = input.value.trim()
+  if (!text) return
+  send(text, { voice: true })
+}
+
+const send = async (preset = '', options = {}) => {
+  const voice = Boolean(options.voice)
+  // 结束语音输入（保留已识别文本，丢弃迟到结果）
+  abortVoiceInput()
   // 兼容按钮事件误传：只接受字符串预设
   const presetText = typeof preset === 'string' ? preset : ''
   const text = (presetText || input.value).trim()
-  if (!text) return
+  const images = attachments.value.map((item) => item.url)
+  if (!text && !images.length) return
   // 若上次卡死，允许用户再次点击
   if (sending.value || streaming.value || waiting.value) {
     cancel()
@@ -209,6 +403,7 @@ const send = async (preset = '') => {
     waiting.value = false
   }
   sending.value = true
+  const sendToken = ++activeSendToken
   const draftId = `tmp-${Date.now()}`
   try {
     if (isStudent.value) {
@@ -243,7 +438,8 @@ const send = async (preset = '') => {
       }
     }
 
-    const conversationId = await ensureConversation(text)
+    const hadConversation = Boolean(activeId.value)
+    const conversationId = await ensureConversation(text || '图片提问')
     const now = new Date().toISOString()
     // 先上屏，避免接口慢时“点了没反应”
     const optimisticUser = {
@@ -251,6 +447,7 @@ const send = async (preset = '') => {
       conversationId,
       role: 'user',
       content: text,
+      images,
       refCaseId: null,
       createdAt: now,
     }
@@ -266,18 +463,40 @@ const send = async (preset = '') => {
     }
     messages.value = [...messages.value, optimisticUser, assistantDraft]
     input.value = ''
+    attachments.value = []
     waiting.value = true
+    // 语音识别后自动发送：给出短暂撤销/修改窗口
+    const undoState = voice
+      ? {
+          text,
+          cancelled: false,
+          userId: optimisticUser.id,
+          draftId,
+          conversationId,
+          createdConversation: !hadConversation,
+          persistedUserId: null,
+          persistedAssistantId: null,
+        }
+      : null
+    if (undoState) startVoiceUndo(undoState)
     await scrollBottom()
+    if (undoState?.cancelled) return
 
     const userMsg = await createMessage({
       conversationId,
       role: 'user',
       content: text,
+      images,
       refCaseId: null,
       createdAt: now,
     })
+    if (undoState?.cancelled) {
+      removeMessage(userMsg.id, { silent: true }).catch(() => null)
+      return
+    }
+    if (undoState) undoState.persistedUserId = userMsg.id
     messages.value = messages.value.map((item) =>
-      item.id === optimisticUser.id ? userMsg : item,
+      item.id === optimisticUser.id ? { ...userMsg, images } : item,
     )
 
     const MIN_WAIT_MS = 1500
@@ -290,12 +509,15 @@ const send = async (preset = '') => {
       conversationId,
       userId: profile.value.id,
       history,
+      images,
     })
+    if (undoState?.cancelled) return
     const waitLeft = MIN_WAIT_MS - (Date.now() - waitStart)
     if (waitLeft > 0) {
       await new Promise((resolve) => setTimeout(resolve, waitLeft))
     }
-    if (reply.notice && reply.source === 'local' && llmConfigured() && reply.notice) {
+    if (undoState?.cancelled) return
+    if (reply.notice && reply.source === 'local' && (llmConfigured() || images.length)) {
       ElMessage.warning(reply.notice)
     }
 
@@ -328,6 +550,7 @@ const send = async (preset = '') => {
       patchDraft(draftId, { content: chunk, waiting: false, pending: true })
       scrollBottom()
     })
+    if (undoState?.cancelled) return
     patchDraft(draftId, { pending: false })
 
     const saved = await createMessage({
@@ -337,13 +560,14 @@ const send = async (preset = '') => {
       refCaseId: reply.refCaseId,
       createdAt: new Date().toISOString(),
     })
+    if (undoState) undoState.persistedAssistantId = saved.id
     messages.value = messages.value.map((item) =>
       item.id === draftId ? { ...saved, notice: reply.notice || '' } : item,
     )
 
     speakIfEnabled(reply.content)
 
-    const title = text.slice(0, 18)
+    const title = (text || '图片提问').slice(0, 18)
     await patchConversation(conversationId, { title, updatedAt: new Date().toISOString() })
     await loadConversations()
   } catch (err) {
@@ -353,7 +577,8 @@ const send = async (preset = '') => {
     messages.value = messages.value.filter((item) => item.id !== draftId)
     ElMessage.error(err.userMessage || err.message || '发送失败')
   } finally {
-    sending.value = false
+    // 撤销后可能已开始新的提问，只有最新一次发送能复位状态
+    if (sendToken === activeSendToken) sending.value = false
   }
 }
 
@@ -373,6 +598,39 @@ const replaySpeech = (content) => {
   speak(content)
 }
 
+/** 语音输入开关：开始前备份文本，识别结果追加其后 */
+const toggleSpeechInput = async () => {
+  if (voiceMode.value === 'server') {
+    if (serverSpeech.listening.value) {
+      await serverSpeech.stop()
+      return
+    }
+    if (serverSpeech.transcribing.value) return
+    if (sending.value || streaming.value || waiting.value) return
+    stopSpeech()
+    const base = input.value.trim()
+    voiceBaseText = base ? `${base}${/[，。！？；,.!?;\s]$/.test(base) ? '' : '，'}` : ''
+    if (!(await serverSpeech.start())) voiceBaseText = ''
+    return
+  }
+  if (speechListening.value) {
+    stopSpeechInput()
+    return
+  }
+  if (sending.value || streaming.value || waiting.value) return
+  // 避免把小智的朗读声录回输入框
+  stopSpeech()
+  const base = input.value.trim()
+  voiceBaseText = base ? `${base}${/[，。！？；,.!?;\s]$/.test(base) ? '' : '，'}` : ''
+  if (!startSpeechInput()) voiceBaseText = ''
+}
+
+/** 同时中止两种识别引擎 */
+const abortVoiceInput = () => {
+  abortSpeechInput()
+  serverSpeech.abort()
+}
+
 watch(activeId, () => {
   // 发送过程中禁止刷新消息，否则会冲掉临时助手气泡导致“没反应”
   if (loading.value || sending.value || waiting.value || streaming.value) return
@@ -380,15 +638,18 @@ watch(activeId, () => {
 })
 
 onMounted(() => {
-  logLlmConfigOnce()
   bootstrap()
   refreshPoints()
+  serverSpeech.check()
+  checkVision()
 })
 
 onUnmounted(() => {
   window.clearTimeout(freePulseTimer)
   window.clearTimeout(quotaPulseTimer)
+  window.clearInterval(voiceUndoTimer)
   abortActiveReply()
+  abortVoiceInput()
   stopSpeech()
 })
 </script>
@@ -484,6 +745,18 @@ onUnmounted(() => {
                     <span /><span /><span />
                   </div>
                   <template v-else>
+                    <div v-if="msg.images?.length" class="mb-2 flex flex-wrap gap-2">
+                      <el-image
+                        v-for="(src, index) in msg.images"
+                        :key="`${msg.id}-img-${index}`"
+                        :src="src"
+                        :preview-src-list="msg.images"
+                        :initial-index="index"
+                        preview-teleported
+                        fit="cover"
+                        class="h-24 w-24 rounded-lg border border-[color:var(--bio-line)]"
+                      />
+                    </div>
                     <p class="tutor-stream-text whitespace-pre-wrap">
                       <span>{{ msg.content }}</span><span
                         v-if="msg.pending || (streaming && String(msg.id).startsWith('tmp-'))"
@@ -526,12 +799,99 @@ onUnmounted(() => {
           </div>
 
           <div class="shrink-0 border-t border-[color:var(--bio-line)] p-3">
+            <div
+              v-if="voiceUndo"
+              class="mb-2 flex items-center gap-2 rounded-lg border border-teal/40 bg-teal/10 px-3 py-2 text-xs text-teal"
+            >
+              <span class="tutor-mic-dot inline-block shrink-0" aria-hidden="true" />
+              <span class="min-w-0 flex-1 truncate">
+                语音提问已直接发送，{{ voiceUndoSeconds }}s 内可撤销或修改
+              </span>
+              <el-button size="small" text @click="undoVoiceSend(false)">撤销</el-button>
+              <el-button size="small" text type="primary" @click="undoVoiceSend(true)">修改</el-button>
+            </div>
+            <div class="mb-2 flex min-h-[1.5rem] items-center justify-between gap-3">
+              <p class="min-w-0 flex-1 truncate text-xs text-mist">
+                <template v-if="voiceListening">
+                  <span class="tutor-mic-dot mr-1.5 inline-block align-middle" aria-hidden="true" />
+                  <template v-if="voiceMode === 'server'">
+                    正在录音 {{ voiceSeconds }}s，再次点击结束
+                  </template>
+                  <template v-else>
+                    正在聆听<span v-if="speechInterim">：{{ speechInterim }}</span><span v-else>…请说普通话</span>
+                  </template>
+                </template>
+                <template v-else-if="voiceTranscribing">正在识别语音…</template>
+                <template v-else-if="!voiceReady">未启用语音识别：缺少本地模型或百度 Key</template>
+                <template v-else>
+                  Enter 发送 · Shift+Enter 换行 · 语音输入后自动发送<span v-if="voiceMode === 'server'">（{{ voiceProviderLabel }}）</span>
+                </template>
+              </p>
+              <div class="flex shrink-0 items-center gap-2">
+                <el-tooltip
+                  :content="visionReady ? `图片理解（${visionModel}）` : '未配置视觉模型：可添加图片，但暂不解析'"
+                  placement="top"
+                >
+                  <span class="inline-flex">
+                    <el-button
+                      size="small"
+                      plain
+                      :icon="Picture"
+                      :loading="readingImage"
+                      :disabled="attachments.length >= MAX_IMAGES || sending || streaming || waiting"
+                      @click="pickImages"
+                    >
+                      图片
+                    </el-button>
+                  </span>
+                </el-tooltip>
+                <el-button
+                  size="small"
+                  plain
+                  class="tutor-mic-btn shrink-0"
+                  :class="{ 'is-listening': voiceListening }"
+                  :type="voiceListening ? 'danger' : 'default'"
+                  :icon="voiceListening ? Mute : Microphone"
+                  :disabled="!voiceReady || voiceTranscribing || sending || streaming || waiting"
+                  @click="toggleSpeechInput"
+                >
+                  {{ voiceListening ? '停止' : voiceTranscribing ? '识别中' : '语音输入' }}
+                </el-button>
+              </div>
+            </div>
+            <input
+              ref="fileInputRef"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              class="hidden"
+              @change="onPickImages"
+            />
+            <div v-if="attachments.length" class="mb-2 flex flex-wrap gap-2">
+              <div
+                v-for="item in attachments"
+                :key="item.id"
+                class="relative h-20 w-20 overflow-hidden rounded-lg border border-[color:var(--bio-line)]"
+              >
+                <img :src="item.url" alt="待发送图片" class="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  class="attachment-remove absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-paper"
+                  aria-label="移除图片"
+                  @click="removeAttachment(item.id)"
+                >
+                  <el-icon :size="12"><Delete /></el-icon>
+                </button>
+              </div>
+            </div>
             <div class="flex gap-2">
               <el-input
+                ref="inputRef"
                 v-model="input"
                 type="textarea"
                 :rows="4"
                 resize="none"
+                :readonly="voiceListening || voiceTranscribing"
                 placeholder="例如：潮湿车间里，干黏附足还能否做主承载？"
                 @keydown.enter.exact.prevent="send()"
               />

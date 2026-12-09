@@ -1,12 +1,19 @@
 import { createServer } from 'node:http'
+import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import { handleAiChat } from './ai-chat.mjs'
 import { handleAiStructure } from './ai-structure.mjs'
 
+const require = createRequire(import.meta.url)
 const HOST = '127.0.0.1'
 const MAX_BODY_BYTES = 1024 * 1024
+const MAX_CHAT_BYTES = 12 * 1024 * 1024
+const MAX_ASR_BYTES = 1024 * 1024
+const ASR_SAMPLE_RATE = 16000
 const UPSTREAM_TIMEOUT_MS = 90000
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:5280',
@@ -24,12 +31,12 @@ const sendJson = (res, status, payload) => {
   res.end(JSON.stringify(payload))
 }
 
-const readJson = async (req) => {
+const readJson = async (req, limit = MAX_BODY_BYTES) => {
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > MAX_BODY_BYTES) {
+    if (size > limit) {
       throw Object.assign(new Error('Request body too large'), { statusCode: 413 })
     }
     chunks.push(chunk)
@@ -39,6 +46,84 @@ const readJson = async (req) => {
   } catch {
     throw Object.assign(new Error('Invalid JSON body'), { statusCode: 400 })
   }
+}
+
+const readBinary = async (req, limit = MAX_ASR_BYTES) => {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > limit) {
+      throw Object.assign(new Error('Audio too large'), { statusCode: 413, code: 'too_large' })
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+const DEFAULT_SHERPA_DIR = path.resolve(process.cwd(), 'models/paraformer-zh-small')
+let sherpaRecognizer = null
+let sherpaRecognizerDir = ''
+
+const getSherpaDir = (config) =>
+  path.resolve(config.SHERPA_MODEL_DIR?.trim() || DEFAULT_SHERPA_DIR)
+
+const sherpaModelReady = (config) => {
+  const dir = getSherpaDir(config)
+  return existsSync(path.join(dir, 'model.int8.onnx')) && existsSync(path.join(dir, 'tokens.txt'))
+}
+
+const getSherpaRecognizer = (config) => {
+  const dir = getSherpaDir(config)
+  if (sherpaRecognizer && sherpaRecognizerDir === dir) return sherpaRecognizer
+  const sherpa = require('sherpa-onnx-node')
+  sherpaRecognizer = new sherpa.OfflineRecognizer({
+    featConfig: { sampleRate: ASR_SAMPLE_RATE, featureDim: 80 },
+    modelConfig: {
+      paraformer: { model: path.join(dir, 'model.int8.onnx') },
+      tokens: path.join(dir, 'tokens.txt'),
+      numThreads: 2,
+      provider: 'cpu',
+      debug: 0,
+    },
+  })
+  sherpaRecognizerDir = dir
+  return sherpaRecognizer
+}
+
+const transcribeSherpa = (config, pcm) => {
+  const count = Math.floor(pcm.length / 2)
+  const samples = new Float32Array(count)
+  for (let i = 0; i < count; i += 1) samples[i] = pcm.readInt16LE(i * 2) / 32768
+  const recognizer = getSherpaRecognizer(config)
+  const stream = recognizer.createStream()
+  try {
+    stream.acceptWaveform({ sampleRate: ASR_SAMPLE_RATE, samples })
+    recognizer.decode(stream)
+    return String(recognizer.getResult(stream).text || '').trim()
+  } finally {
+    stream.free()
+  }
+}
+
+const isValidVisionMessage = (message) => {
+  if (!message || !['system', 'user', 'assistant'].includes(message.role)) return false
+  const content = message.content
+  if (typeof content === 'string') return content.length <= 4000
+  if (!Array.isArray(content) || !content.length || content.length > 6) return false
+  return content.every((part) => {
+    if (!part || typeof part !== 'object') return false
+    if (part.type === 'text') return typeof part.text === 'string' && part.text.length <= 4000
+    if (part.type === 'image_url') {
+      const url = part.image_url?.url
+      return (
+        typeof url === 'string' &&
+        /^data:image\/(png|jpeg|jpg|webp);base64,/.test(url) &&
+        url.length < 4 * 1024 * 1024
+      )
+    }
+    return false
+  })
 }
 
 const providerUrl = (baseUrl, path) => {
@@ -105,13 +190,77 @@ export const createLlmProxyServer = (config = process.env) => {
       sendJson(res, 403, { error: { message: 'Origin not allowed' } })
       return
     }
+
+    if (req.method === 'GET' && pathname === '/llm/vision/status') {
+      const apiKey = config.VISION_API_KEY?.trim() || config.DEEPSEEK_API_KEY?.trim()
+      sendJson(res, 200, {
+        enabled: Boolean(apiKey && config.VISION_MODEL?.trim()),
+        model: config.VISION_MODEL?.trim() || '',
+      })
+      return
+    }
+
+    if (req.method === 'GET' && pathname === '/llm/asr/status') {
+      const sherpa = sherpaModelReady(config)
+      sendJson(res, 200, { sherpa, provider: sherpa ? 'sherpa' : '' })
+      return
+    }
+
     if (req.method !== 'POST') {
       sendJson(res, 405, { error: { message: 'Method not allowed' } })
       return
     }
 
     try {
-      const body = await readJson(req)
+      if (pathname === '/llm/asr/sherpa') {
+        if (!sherpaModelReady(config)) {
+          sendJson(res, 503, {
+            error: { code: 'model_missing', message: 'Local ASR model is missing' },
+          })
+          return
+        }
+        const pcm = await readBinary(req)
+        if (pcm.length < ASR_SAMPLE_RATE * 2 * 0.3) {
+          sendJson(res, 400, { error: { code: 'audio_too_short', message: '录音太短' } })
+          return
+        }
+        const text = transcribeSherpa(config, pcm)
+        sendJson(res, 200, { text })
+        return
+      }
+
+      const body = await readJson(req, MAX_CHAT_BYTES)
+
+      if (pathname === '/llm/vision/analyze') {
+        const apiKey = config.VISION_API_KEY?.trim() || config.DEEPSEEK_API_KEY?.trim()
+        const model = config.VISION_MODEL?.trim()
+        if (!apiKey || !model) {
+          sendJson(res, 503, {
+            error: { code: 'vision_not_configured', message: 'Vision model is not configured' },
+          })
+          return
+        }
+        if (
+          !Array.isArray(body.messages) ||
+          !body.messages.length ||
+          body.messages.length > 16 ||
+          !body.messages.every(isValidVisionMessage)
+        ) {
+          sendJson(res, 400, { error: { message: 'Invalid vision messages' } })
+          return
+        }
+        const baseUrl =
+          config.VISION_BASE_URL?.trim() ||
+          config.DEEPSEEK_BASE_URL ||
+          'https://api.deepseek.com'
+        await relay(res, providerUrl(baseUrl, 'chat/completions'), apiKey, {
+          model,
+          messages: body.messages,
+          temperature: 0.3,
+          stream: true,
+        })
+        return
+      }
 
       if (pathname === '/llm/ai/chat') {
         await handleAiChat(config, body, res)
@@ -200,6 +349,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
 
   createLlmProxyServer().listen(port, HOST, () => {
-    console.info(`LLM proxy listening on http://${HOST}:${port}`)
+    process.stdout.write(`LLM proxy listening on http://${HOST}:${port}\n`)
   })
 }
