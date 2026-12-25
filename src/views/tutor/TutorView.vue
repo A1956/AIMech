@@ -13,6 +13,7 @@ import {
   removeMessage,
 } from '@/api/chat'
 import CaseRefCard from '@/components/business/CaseRefCard.vue'
+import MechModel3D from '@/components/three/MechModel3D.vue'
 import SmartIcon from '@/components/common/SmartIcon.vue'
 import StateView from '@/components/common/StateView.vue'
 import { useRouter } from 'vue-router'
@@ -24,15 +25,27 @@ import { useServerSpeechInput } from '@/composables/useServerSpeechInput'
 import { useSpeechInput } from '@/composables/useSpeechInput'
 import { useTutorSpeech } from '@/composables/useTutorSpeech'
 import { SUGGESTED_PROMPTS } from '@/types'
+import { MECH_CATEGORIES, MECH_KNOWLEDGE } from '@/data/mechKnowledge'
 import { formatDate } from '@/utils/format'
 import { abortActiveReply, createTutorReply, llmConfigured } from '@/utils/tutorEngine'
-import { ttsConfigured } from '@/utils/ttsEngine'
+
+const pickRandomPrompts = (prompts, count) => {
+  const shuffled = [...prompts]
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1))
+    const current = shuffled[index]
+    shuffled[index] = shuffled[swapIndex]
+    shuffled[swapIndex] = current
+  }
+  return shuffled.slice(0, count)
+}
 
 const router = useRouter()
-const { profile } = useAuth()
-const { isStudent } = usePermission()
+const { profile, guestQuotaLeft, consumeGuestQuota, logout } = useAuth()
+const { isStudent, isGuest } = usePermission()
 const { freeLeftToday, chatQuota, tryConsumeChat, refreshPoints } = usePoints()
 const { streaming, pushLines, cancel } = useChatStream()
+const suggestedPrompts = ref(pickRandomPrompts(SUGGESTED_PROMPTS, 3))
 const {
   voiceReply,
   speaking,
@@ -57,11 +70,18 @@ const msgLoading = ref(false)
 const listRef = ref(null)
 const caseMap = computed(() => Object.fromEntries(cases.value.map((item) => [item.id, item])))
 const teacherSubtitle = '教师可预览小智问答效果'
+
+/** 知识分类快捷入口：中国传统机械 + 西方经典机械（点击直接提问） */
+const mechCategories = Object.values(MECH_CATEGORIES)
+const mechByCategory = (key) => MECH_KNOWLEDGE.filter((item) => item.category === key)
+const askMech = (item) => send(`请讲一讲「${item.name}」的机械原理`)
 /** 额度数字变化时轻脉冲 */
 const freePulse = ref(false)
 const quotaPulse = ref(false)
+const guestPulse = ref(false)
 let freePulseTimer = 0
 let quotaPulseTimer = 0
+let guestPulseTimer = 0
 
 /** 语音输入开始前的文本，识别结果追加在其后 */
 let voiceBaseText = ''
@@ -204,6 +224,15 @@ watch(chatQuota, () => {
   window.clearTimeout(quotaPulseTimer)
   quotaPulseTimer = window.setTimeout(() => {
     quotaPulse.value = false
+  }, 650)
+})
+
+watch(guestQuotaLeft, () => {
+  if (!isGuest.value) return
+  guestPulse.value = true
+  window.clearTimeout(guestPulseTimer)
+  guestPulseTimer = window.setTimeout(() => {
+    guestPulse.value = false
   }, 650)
 })
 
@@ -386,6 +415,25 @@ const autoSendVoice = () => {
   send(text, { voice: true })
 }
 
+/** 游客额度用尽：引导登录 */
+const promptGuestLogin = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '游客免费提问次数已用完。登录学生账号即可无限提问，并解锁案例库、商城与学习档案。',
+      '需登录后继续提问',
+      {
+        type: 'warning',
+        confirmButtonText: '去登录',
+        cancelButtonText: '暂不',
+      },
+    )
+    // 退出游客会话再跳登录页，登录后回到助教
+    await logout('/login?redirect=/learn/tutor')
+  } catch {
+    /* 留在本页 */
+  }
+}
+
 const send = async (preset = '', options = {}) => {
   const voice = Boolean(options.voice)
   // 结束语音输入（保留已识别文本，丢弃迟到结果）
@@ -395,6 +443,11 @@ const send = async (preset = '', options = {}) => {
   const text = (presetText || input.value).trim()
   const images = attachments.value.map((item) => item.url)
   if (!text && !images.length) return
+  // 游客提问次数校验：额度用尽需登录
+  if (isGuest.value && guestQuotaLeft.value <= 0) {
+    await promptGuestLogin()
+    return
+  }
   // 若上次卡死，允许用户再次点击
   if (sending.value || streaming.value || waiting.value) {
     cancel()
@@ -406,7 +459,7 @@ const send = async (preset = '', options = {}) => {
   const sendToken = ++activeSendToken
   const draftId = `tmp-${Date.now()}`
   try {
-    if (isStudent.value) {
+    if (isStudent.value && !isGuest.value) {
       await refreshPoints()
       const quota = await tryConsumeChat()
       if (!quota.ok) {
@@ -417,11 +470,11 @@ const send = async (preset = '', options = {}) => {
         })
         try {
           await ElMessageBox.confirm(
-            `${quota.reason || '今日免费问答与已购额度均已用完。'}是否前往积分商城？`,
+            `${quota.reason || '今日免费问答与已购额度均已用完。'}是否前往商城？`,
             '无法提问',
             { type: 'warning', confirmButtonText: '去商城', cancelButtonText: '知道了' },
           )
-          router.push('/rewards')
+          router.push('/learn/rewards')
         } catch {
           /* 留在本页 */
         }
@@ -457,6 +510,7 @@ const send = async (preset = '', options = {}) => {
       role: 'assistant',
       content: '',
       refCaseId: null,
+      refMechId: null,
       createdAt: new Date().toISOString(),
       pending: true,
       waiting: true,
@@ -498,6 +552,8 @@ const send = async (preset = '', options = {}) => {
     messages.value = messages.value.map((item) =>
       item.id === optimisticUser.id ? { ...userMsg, images } : item,
     )
+    // 游客提问成功，扣减一次额度
+    if (isGuest.value) consumeGuestQuota()
 
     const MIN_WAIT_MS = 1500
     const waitStart = Date.now()
@@ -532,6 +588,7 @@ const send = async (preset = '', options = {}) => {
           role: 'assistant',
           content: '',
           refCaseId: reply.refCaseId,
+          refMechId: reply.refMechId,
           createdAt: new Date().toISOString(),
           pending: true,
           waiting: false,
@@ -542,6 +599,7 @@ const send = async (preset = '', options = {}) => {
       patchDraft(draftId, {
         waiting: false,
         refCaseId: reply.refCaseId,
+        refMechId: reply.refMechId,
         notice: reply.notice || '',
       })
     }
@@ -558,6 +616,7 @@ const send = async (preset = '', options = {}) => {
       role: 'assistant',
       content: reply.content,
       refCaseId: reply.refCaseId,
+      refMechId: reply.refMechId,
       createdAt: new Date().toISOString(),
     })
     if (undoState) undoState.persistedAssistantId = saved.id
@@ -584,13 +643,7 @@ const send = async (preset = '', options = {}) => {
 
 const onToggleVoice = (on) => {
   setVoiceReply(on)
-  if (on) {
-    ElMessage.success(
-      ttsConfigured()
-        ? '已开启语音回答：优先微软晓晓等神经女声，语速偏快'
-        : '已开启语音回答',
-    )
-  }
+  if (on) ElMessage.success('已开启语音回答')
 }
 
 const replaySpeech = (content) => {
@@ -639,7 +692,7 @@ watch(activeId, () => {
 
 onMounted(() => {
   bootstrap()
-  refreshPoints()
+  if (!isGuest.value) refreshPoints()
   serverSpeech.check()
   checkVision()
 })
@@ -647,6 +700,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.clearTimeout(freePulseTimer)
   window.clearTimeout(quotaPulseTimer)
+  window.clearTimeout(guestPulseTimer)
   window.clearInterval(voiceUndoTimer)
   abortActiveReply()
   abortVoiceInput()
@@ -656,7 +710,7 @@ onUnmounted(() => {
 
 <template>
   <div class="flex h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] flex-col">
-    <header class="tutor-page-header relative mb-4">
+    <header class="tutor-page-header relative -mt-2 mb-4">
       <div class="flex items-center justify-between gap-3">
         <div class="w-[7.5rem] shrink-0" aria-hidden="true" />
         <h1 class="tutor-page-title flex min-w-0 flex-1 items-center justify-center gap-2 text-xl font-semibold tracking-wide text-paper md:text-2xl">
@@ -682,7 +736,13 @@ onUnmounted(() => {
           </el-button>
         </div>
       </div>
-      <p v-if="isStudent" class="tutor-quota-line mt-2 text-center text-sm text-mist">
+      <p v-if="isGuest" class="tutor-quota-line mt-2 text-center text-sm text-mist">
+        游客体验模式，剩余免费提问
+        <span class="tutor-quota-num is-free" :class="{ 'is-pulse': guestPulse }">{{ guestQuotaLeft }}</span>
+        次
+        <template v-if="guestQuotaLeft <= 0">（提问需登录）</template>
+      </p>
+      <p v-else-if="isStudent" class="tutor-quota-line mt-2 text-center text-sm text-mist">
         今日免费剩余
         <span class="tutor-quota-num is-free" :class="{ 'is-pulse': freePulse }">{{ freeLeftToday }}</span>
         次 （目前学习积分可兑换
@@ -766,6 +826,7 @@ onUnmounted(() => {
                     </p>
                     <p v-if="msg.notice" class="mt-2 text-xs text-mist">{{ msg.notice }}</p>
                     <CaseRefCard v-if="msg.refCaseId && caseMap[msg.refCaseId]" :item="caseMap[msg.refCaseId]" />
+                    <MechModel3D v-if="msg.refMechId" :mech-id="msg.refMechId" />
                     <button
                       v-if="msg.role === 'assistant' && msg.content && !msg.pending && !msg.waiting"
                       type="button"
@@ -781,10 +842,16 @@ onUnmounted(() => {
               </div>
             </template>
             <div v-else class="py-8 text-center">
-              <p class="text-sm text-mist">从仿生机理问起。可以点下面的示例，或直接描述你的工况约束。</p>
+              <p class="text-sm text-mist">从仿生机理或经典机械结构问起。可以点下面的示例，或直接描述你的工况约束。</p>
+              <p
+                v-if="isGuest"
+                class="mx-auto mt-3 max-w-xl rounded-lg border border-teal/30 bg-teal/10 px-3 py-2 text-xs leading-5 text-teal"
+              >
+                游客可免费体验 3 次提问，建议先试下面这些经典问题，或点「经典机械结构知识库」里的结构名。
+              </p>
               <div class="mx-auto mt-4 flex w-full max-w-xl flex-col items-stretch gap-2">
                 <el-button
-                  v-for="prompt in SUGGESTED_PROMPTS"
+                  v-for="prompt in suggestedPrompts"
                   :key="prompt"
                   class="tutor-suggest-btn !ml-0 w-full justify-start whitespace-normal !h-auto py-2.5 text-left"
                   size="small"
@@ -794,6 +861,44 @@ onUnmounted(() => {
                 >
                   {{ prompt }}
                 </el-button>
+              </div>
+
+              <!-- 知识分类快捷入口：中国传统机械 + 西方经典机械 -->
+              <div class="mx-auto mt-6 w-full max-w-xl text-left">
+                <p class="mb-2 flex items-center gap-2 text-xs font-medium tracking-wide text-mist">
+                  <span class="h-px flex-1 bg-[color:var(--bio-line)]" />
+                  经典机械结构知识库
+                  <span class="h-px flex-1 bg-[color:var(--bio-line)]" />
+                </p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div
+                    v-for="cat in mechCategories"
+                    :key="cat.key"
+                    class="rounded-xl border border-[color:var(--bio-line)] bg-ink/40 p-3"
+                  >
+                    <p class="mb-2 flex items-center gap-2 text-sm font-semibold text-paper">
+                      <span
+                        class="inline-block h-2.5 w-2.5 rounded-full"
+                        :style="{ background: cat.color, boxShadow: `0 0 8px ${cat.color}` }"
+                        aria-hidden="true"
+                      />
+                      {{ cat.label }}
+                    </p>
+                    <p class="mb-2 text-xs leading-5 text-mist">{{ cat.hint }}</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button
+                        v-for="item in mechByCategory(cat.key)"
+                        :key="item.id"
+                        type="button"
+                        class="rounded-full border border-[color:var(--bio-line)] px-2.5 py-1 text-xs text-paper/80 transition-colors hover:border-teal/60 hover:text-teal"
+                        :disabled="sending || waiting"
+                        @click="askMech(item)"
+                      >
+                        {{ item.name }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

@@ -273,11 +273,11 @@ onMounted(load)
           </div>
           <el-button :icon="Camera" plain @click="openAvatarDialog">设置头像</el-button>
         </div>
-        <router-link v-if="isTeacher" to="/admin?tab=insights" class="text-sm text-accent hover:underline">
+        <router-link v-if="isTeacher" to="/learn/admin?tab=insights" class="text-sm text-accent hover:underline">
           打开智能学情 →
         </router-link>
-        <router-link v-else to="/rewards" class="text-sm text-accent hover:underline">
-          去积分商城 →
+        <router-link v-else to="/learn/rewards" class="text-sm text-accent hover:underline">
+          去商城 →
         </router-link>
       </section>
 
@@ -359,7 +359,7 @@ onMounted(load)
       <section v-if="!isTeacher" class="mt-6 bio-card p-5">
         <div class="mb-3 flex items-center justify-between gap-2">
           <h3 class="font-semibold">最近自测成绩</h3>
-          <router-link to="/quiz" class="text-sm text-accent hover:underline">去答题 →</router-link>
+          <router-link to="/learn/quiz" class="text-sm text-accent hover:underline">去答题 →</router-link>
         </div>
         <StateView
           :loading="false"
@@ -401,7 +401,7 @@ onMounted(load)
               class="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-3 text-sm last:border-0"
             >
               <div>
-                <router-link :to="`/cases/${item.caseId}`" class="font-medium text-paper hover:text-accent">
+                <router-link :to="`/learn/cases/${item.caseId}`" class="font-medium text-paper hover:text-accent">
                   {{ caseMap[item.caseId]?.title || `案例 #${item.caseId}` }}
                 </router-link>
                 <p class="text-xs text-mist">{{ item.type === 'complete' ? '完成学习' : '浏览案例' }}</p>

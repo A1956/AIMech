@@ -395,7 +395,7 @@ onUnmounted(clearArcTimer)
                 <router-link
                   v-for="caseId in course.caseIds"
                   :key="caseId"
-                  :to="`/cases/${caseId}`"
+                  :to="`/learn/cases/${caseId}`"
                   class="rounded-lg border border-[color:var(--bio-line)] px-3 py-1.5 text-sm text-paper hover:border-teal/60"
                 >
                   {{ caseMap[caseId]?.title || `案例 #${caseId}` }}
@@ -459,7 +459,7 @@ onUnmounted(clearArcTimer)
                   <router-link
                     v-for="caseId in course.caseIds"
                     :key="caseId"
-                    :to="`/cases/${caseId}`"
+                    :to="`/learn/cases/${caseId}`"
                     class="rounded-lg border border-[color:var(--bio-line)] px-3 py-1.5 text-sm text-paper hover:border-teal/60"
                   >
                     {{ caseMap[caseId]?.title || `案例 #${caseId}` }}

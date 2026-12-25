@@ -124,19 +124,19 @@ const shortcuts = computed(() => {
   if (isTeacher.value) {
     const copy = SHORTCUT_COPY.teacher
     return [
-      { to: '/admin?tab=insights', ...copy.insights, icon: 'admin' },
-      { to: '/admin?tab=questions', ...copy.questions, icon: 'quiz' },
-      { to: '/admin?tab=papers', ...copy.papers, icon: 'design' },
-      { to: '/admin?tab=cases', ...copy.cases, icon: 'cases' },
+      { to: '/learn/admin?tab=insights', ...copy.insights, icon: 'admin' },
+      { to: '/learn/admin?tab=questions', ...copy.questions, icon: 'quiz' },
+      { to: '/learn/admin?tab=papers', ...copy.papers, icon: 'design' },
+      { to: '/learn/admin?tab=cases', ...copy.cases, icon: 'cases' },
     ].map((item, index) => ({ ...item, tone: shortcutTone[index % shortcutTone.length] }))
   }
   const copy = SHORTCUT_COPY.student
   return [
-    { to: '/tutor', ...copy.tutor, icon: 'tutor' },
-    { to: '/cases', ...copy.cases, icon: 'cases' },
-    { to: '/quiz', ...copy.quiz, icon: 'quiz' },
-    { to: '/design', ...copy.design, icon: 'design' },
-    { to: '/path', ...copy.path, icon: 'path' },
+    { to: '/learn/tutor', ...copy.tutor, icon: 'tutor' },
+    { to: '/learn/cases', ...copy.cases, icon: 'cases' },
+    { to: '/learn/quiz', ...copy.quiz, icon: 'quiz' },
+    { to: '/learn/design', ...copy.design, icon: 'design' },
+    { to: '/learn/path', ...copy.path, icon: 'path' },
   ].map((item, index) => ({ ...item, tone: shortcutTone[index % shortcutTone.length] }))
 })
 
@@ -491,7 +491,7 @@ watch(() => profile.value?.id, loadDailyGoal)
       <section class="mt-8">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-lg font-semibold">{{ isTeacher ? '重点案例预览' : '今日推荐案例' }}</h2>
-          <router-link to="/cases" class="text-sm text-accent hover:underline">查看全部</router-link>
+          <router-link to="/learn/cases" class="text-sm text-accent hover:underline">查看全部</router-link>
         </div>
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <CaseCard v-for="(item, index) in todayCases" :key="item.id" :item="item" :index="index" />

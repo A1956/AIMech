@@ -16,7 +16,7 @@ import { peerName } from '@/utils/format'
 const SIDEBAR_KEY = 'bio-sidebar'
 const route = useRoute()
 const router = useRouter()
-const { profile, logout } = useAuth()
+const { profile, logout, isGuest } = useAuth()
 const { isTeacher, isStudent } = usePermission()
 const { isDark, toggleTheme } = useTheme()
 const { levelLabel, points, refreshPoints } = usePoints()
@@ -25,39 +25,48 @@ const drawer = ref(false)
 const userCollapsed = ref(localStorage.getItem(SIDEBAR_KEY) === '1')
 /** AI 助教页默认收起；用户可临时展开（仅教师侧栏） */
 const tutorPinnedOpen = ref(false)
-const forceCollapse = computed(() => route.path.startsWith('/tutor') && !tutorPinnedOpen.value)
-const sidebarCollapsed = computed(() => forceCollapse.value || (!route.path.startsWith('/tutor') && userCollapsed.value))
+const forceCollapse = computed(() => route.path.startsWith('/learn/tutor') && !tutorPinnedOpen.value)
+const sidebarCollapsed = computed(() => forceCollapse.value || (!route.path.startsWith('/learn/tutor') && userCollapsed.value))
 
 const navItems = computed(() => {
   if (isTeacher.value) {
     return [
-      { to: '/admin?tab=insights', label: NAV_LABELS.admin, icon: 'admin' },
-      { to: '/', label: NAV_LABELS.home, icon: 'home' },
-      { to: '/cases', label: NAV_LABELS.teacherCases, icon: 'cases' },
-      { to: '/tutor', label: 'AI助教', icon: 'tutor' },
-      { to: '/design', label: NAV_LABELS.design, icon: 'design' },
-      { to: '/path', label: NAV_LABELS.teacherPath, icon: 'path' },
-      { to: '/profile', label: NAV_LABELS.profile, icon: 'profile' },
+      { to: '/learn/admin?tab=insights', label: NAV_LABELS.admin, icon: 'admin' },
+      { to: '/', label: NAV_LABELS.planet, icon: 'planet' },
+      { to: '/learn/cases', label: NAV_LABELS.teacherCases, icon: 'cases' },
+      { to: '/learn/tutor', label: 'AI助教', icon: 'tutor' },
+      { to: '/learn/design', label: NAV_LABELS.design, icon: 'design' },
+      { to: '/learn/path', label: NAV_LABELS.teacherPath, icon: 'path' },
+      { to: '/learn/profile', label: NAV_LABELS.profile, icon: 'profile' },
     ]
   }
-  // 积分商城与智慧档案由主导航和头像点击菜单访问
+  if (isGuest.value) {
+    return [
+      { to: '/', label: NAV_LABELS.planet, icon: 'planet' },
+      { to: '/learn/tutor', label: 'AI助教', icon: 'tutor' },
+      { to: '/learn/cases', label: NAV_LABELS.cases, icon: 'cases' },
+    ]
+  }
+  // 商城与智慧档案由主导航和头像点击菜单访问
   return [
-    { to: '/', label: NAV_LABELS.home, icon: 'home' },
-    { to: '/tutor', label: 'AI助教', icon: 'tutor' },
-    { to: '/cases', label: NAV_LABELS.cases, icon: 'cases' },
-    { to: '/quiz', label: NAV_LABELS.quiz, icon: 'quiz' },
-    { to: '/design', label: NAV_LABELS.design, icon: 'design' },
-    { to: '/path', label: NAV_LABELS.path, icon: 'path' },
+    { to: '/', label: NAV_LABELS.planet, icon: 'planet' },
+    { to: '/learn/home', label: NAV_LABELS.learnCenter, icon: 'home' },
+    { to: '/learn/tutor', label: 'AI助教', icon: 'tutor' },
+    { to: '/learn/cases', label: NAV_LABELS.cases, icon: 'cases' },
+    { to: '/learn/quiz', label: NAV_LABELS.quiz, icon: 'quiz' },
+    { to: '/learn/design', label: NAV_LABELS.design, icon: 'design' },
+    { to: '/learn/path', label: NAV_LABELS.path, icon: 'path' },
   ]
 })
 
-const headerDisplayName = computed(() =>
-  isStudent.value ? peerName(profile.value?.name) : profile.value?.name || '',
-)
+const headerDisplayName = computed(() => {
+  if (isGuest.value) return '游客'
+  return isStudent.value ? peerName(profile.value?.name) : profile.value?.name || ''
+})
 
 const onAvatarCommand = async (cmd) => {
-  if (cmd === 'rewards') await go('/rewards')
-  if (cmd === 'profile') await go('/profile')
+  if (cmd === 'rewards') await go('/learn/rewards')
+  if (cmd === 'profile') await go('/learn/profile')
 }
 
 const pathOnly = (to) => String(to || '').split('?')[0]
@@ -78,7 +87,7 @@ const go = async (to) => {
 }
 
 const toggleSidebar = () => {
-  if (route.path.startsWith('/tutor')) {
+  if (route.path.startsWith('/learn/tutor')) {
     tutorPinnedOpen.value = !tutorPinnedOpen.value
     return
   }
@@ -89,16 +98,16 @@ const toggleSidebar = () => {
 watch(
   () => route.path,
   (path, prev) => {
-    if (path.startsWith('/tutor')) {
+    if (path.startsWith('/learn/tutor')) {
       tutorPinnedOpen.value = false
-    } else if (prev?.startsWith('/tutor')) {
+    } else if (prev?.startsWith('/learn/tutor')) {
       tutorPinnedOpen.value = false
     }
   },
 )
 
 onMounted(() => {
-  if (isStudent.value) refreshPoints()
+  if (isStudent.value && !isGuest.value) refreshPoints()
 })
 </script>
 
@@ -139,7 +148,7 @@ onMounted(() => {
 
         <!-- 学生桌面：水平导航（溢出横向滚动） -->
         <nav
-          v-if="isStudent"
+          v-if="isStudent && !isGuest"
           class="student-top-nav ml-2 hidden min-w-0 flex-1 items-center lg:flex"
           aria-label="学生导航"
         >
@@ -160,9 +169,9 @@ onMounted(() => {
           class="hidden shrink-0 border-l border-[color:var(--bio-line)] pl-2 lg:block xl:pl-3"
         >
           <router-link
-            to="/rewards"
+            to="/learn/rewards"
             class="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-mist transition-colors hover:bg-teal/10 hover:text-teal xl:gap-2 xl:px-3"
-            :class="{ 'bg-teal/10 text-teal': route.path.startsWith('/rewards') }"
+            :class="{ 'bg-teal/10 text-teal': route.path.startsWith('/learn/rewards') }"
             :aria-label="`${NAV_LABELS.rewards}，当前${points}积分`"
           >
             <el-icon :size="18"><Coin /></el-icon>
@@ -174,9 +183,23 @@ onMounted(() => {
         </div>
 
         <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          <!-- 学生：等级 | 头像 | 姓名；点击头像可打开积分商城 / 智慧档案 -->
+          <!-- 学生：等级 | 头像 | 姓名；点击头像可打开商城 / 智慧档案 -->
           <template v-if="isStudent">
-            <el-dropdown trigger="click" placement="bottom-end" @command="onAvatarCommand">
+            <template v-if="isGuest">
+              <button
+                type="button"
+                class="header-avatar-btn flex shrink-0 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-teal/40"
+                aria-label="登录"
+                @click="logout()"
+              >
+                <UserAvatar :avatar="null" :name="'游客'" :student="true" :size="40" />
+                <span class="hidden text-[0.9375rem] font-medium sm:inline">游客</span>
+                <span class="inline-flex rounded-md bg-teal/15 px-1.5 py-0.5 text-[10px] font-medium text-teal">
+                  体验中
+                </span>
+              </button>
+            </template>
+            <el-dropdown v-else trigger="click" placement="bottom-end" @command="onAvatarCommand">
               <button
                 type="button"
                 class="header-avatar-btn flex shrink-0 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-teal/40"
@@ -224,7 +247,9 @@ onMounted(() => {
             <el-icon><component :is="isDark ? Sunny : Moon" /></el-icon>
             <span class="hidden md:inline">{{ isDark ? '浅色' : '深色' }}</span>
           </button>
-          <el-button class="btn-logout" plain size="small" @click="logout">退出</el-button>
+          <el-button class="btn-logout" plain size="small" @click="logout()">
+            {{ isGuest ? '登录' : '退出' }}
+          </el-button>
         </div>
       </div>
     </header>
@@ -278,12 +303,12 @@ onMounted(() => {
           <span>{{ item.label }}</span>
         </button>
       </nav>
-      <div v-if="isStudent" class="mt-4 border-t border-[color:var(--bio-line)] pt-4 text-sm">
+      <div v-if="isStudent && !isGuest" class="mt-4 border-t border-[color:var(--bio-line)] pt-4 text-sm">
         <button
           type="button"
           class="nav-link w-full justify-between"
-          :class="{ active: route.path.startsWith('/rewards') }"
-          @click="go('/rewards')"
+          :class="{ active: route.path.startsWith('/learn/rewards') }"
+          @click="go('/learn/rewards')"
         >
           <span class="flex items-center gap-2">
             <el-icon><Coin /></el-icon>

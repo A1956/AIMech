@@ -183,7 +183,7 @@ const load = async () => {
       selectedCaseId.value = lockedCases.value[0].id
     }
   } catch (err) {
-    error.value = err.userMessage || '积分商城加载失败'
+    error.value = err.userMessage || '商城加载失败'
   } finally {
     loading.value = false
   }

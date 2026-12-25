@@ -8,6 +8,9 @@ export const usePermission = () => {
   const role = computed(() => userStore.profile?.role || '')
   const isStudent = computed(() => role.value === 'student')
   const isTeacher = computed(() => role.value === 'teacher')
+  const isGuest = computed(() => userStore.isGuest)
+  /** 真实学生（排除游客） */
+  const isRealStudent = computed(() => isStudent.value && !isGuest.value)
 
   const canTakeQuiz = computed(() => isStudent.value)
   const canManageCases = computed(() => isTeacher.value)
@@ -15,7 +18,7 @@ export const usePermission = () => {
   const canComposePaper = computed(() => isTeacher.value)
   const canViewInsights = computed(() => isTeacher.value)
 
-  const homePath = computed(() => (isTeacher.value ? '/admin' : '/'))
+  const homePath = computed(() => (isTeacher.value ? '/learn/admin' : '/learn/home'))
 
   const assertTeacher = (action = '执行该操作') => {
     if (!isTeacher.value) {
@@ -27,6 +30,8 @@ export const usePermission = () => {
     role,
     isStudent,
     isTeacher,
+    isGuest,
+    isRealStudent,
     canTakeQuiz,
     canManageCases,
     canManageQuestions,

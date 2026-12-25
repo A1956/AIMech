@@ -9,6 +9,7 @@ import path from 'node:path'
 import { convertToModelMessages, stepCountIs, streamText, tool } from 'ai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { z } from 'zod'
+import { MECH_KNOWLEDGE } from '../src/data/mechKnowledge.js'
 
 const sendJson = (res, status, payload) => {
   res.writeHead(status, {
@@ -97,6 +98,53 @@ const searchCasesTool = tool({
   },
 })
 
+/** 机械知识库检索：中国传统机械 + 西方经典机械结构（数据与前端同源） */
+export const searchMechKnowledge = (keyword, limit = 3) => {
+  const text = String(keyword ?? '').trim().toLowerCase()
+  if (!text || text.length > 50) return []
+  const parsed = Number(limit)
+  const safeLimit = Number.isFinite(parsed)
+    ? Math.min(Math.max(Math.trunc(parsed), 1), 5)
+    : 3
+  return MECH_KNOWLEDGE.map((item) => {
+    const haystack = [
+      item.name,
+      item.title,
+      item.prototype,
+      item.principle,
+      item.plainTalk,
+      item.structure,
+      Array.isArray(item.tags) ? item.tags.join(' ') : '',
+      Array.isArray(item.keywords) ? item.keywords.join(' ') : '',
+    ]
+      .filter((part) => typeof part === 'string' && part)
+      .join(' ')
+      .toLowerCase()
+    return { item, hit: haystack.includes(text) }
+  })
+    .filter((entry) => entry.hit)
+    .slice(0, safeLimit)
+    .map((entry) => ({
+      name: entry.item.name,
+      title: entry.item.title,
+      era: entry.item.era,
+      principle: entry.item.principle,
+      plainTalk: entry.item.plainTalk,
+      structure: entry.item.structure,
+      applications: entry.item.applications,
+    }))
+}
+
+const searchMechTool = tool({
+  description:
+    '在中西方经典机械结构知识库中按关键词检索。当用户问中国传统机械（榫卯、指南车、水运仪象台、弩机、龙骨水车等）或西方经典机构（四杆机构、凸轮、齿轮、曲柄滑块、擒纵机构等）时调用；返回专业机理、通俗解释与现代应用。',
+  inputSchema: z.object({
+    keyword: z.string().min(1).max(50).describe('机械结构名称或机理关键词，如“指南车”“四杆机构”“擒纵”'),
+    limit: z.number().int().min(1).max(5).default(3).describe('返回条数，默认 3'),
+  }),
+  execute: async ({ keyword, limit }) => searchMechKnowledge(keyword, limit),
+})
+
 /**
  * 校验客户端消息（宽松 UI message 形态）：
  * - role 只允许 user / assistant，system 提示词由服务端注入，客户端说了不算；
@@ -162,7 +210,10 @@ const buildSystemPrompt = (cases, inEnglish) => {
   const catalog = cases
     .map((item) => `${item.id}. ${item.title}：${String(item.principle || '').slice(0, 80)}`)
     .join('\n')
-  return `你是机械与机器人专业的仿生设计 AI 助教，名字叫「小智」。回答案例相关问题前，先用 searchCases 工具检索案例库，再只用检索到的案例机理组织答案，不要编造参数。${langRule}\n案例库目录：\n${catalog}`
+  const mechCatalog = MECH_KNOWLEDGE.map(
+    (item) => `· ${item.name}（${String(item.principle || '').slice(0, 48)}…）`,
+  ).join('\n')
+  return `你是机械与机器人专业的仿生设计 AI 助教，名字叫「小智」。回答案例相关问题前，先用 searchCases 工具检索案例库，再只用检索到的案例机理组织答案，不要编造参数。当用户问中国传统机械（榫卯、指南车、水运仪象台、弩机等）或西方经典机构（四杆机构、凸轮、齿轮、擒纵机构等）时，先用 searchMech 工具检索，回答时先讲专业机理，再用一句通俗易懂的话解释，最后点明现代应用。${langRule}\n案例库目录：\n${catalog}\n\n机械知识库目录：\n${mechCatalog}`
 }
 
 /**
@@ -224,7 +275,7 @@ export const handleAiChat = async (config, body, res) => {
     model: provider(config.DEEPSEEK_MODEL?.trim() || 'deepseek-chat'),
     system: buildSystemPrompt(cases, isEnglishQuestion(lastText)),
     messages: convertToModelMessages(toUiMessages(body.messages)),
-    tools: { searchCases: searchCasesTool },
+    tools: { searchCases: searchCasesTool, searchMech: searchMechTool },
     temperature: 0.3,
     // v5 默认 stepCountIs(1)：工具返回后立即停止。放开步数让模型基于检索结果继续作答。
     stopWhen: stepCountIs(4),

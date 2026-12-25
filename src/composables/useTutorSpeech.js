@@ -6,7 +6,8 @@ const VOICE_PREF_KEY = 'bio-tutor-voice-reply'
 
 /** 小智语音回答：默认国内免费 TTS，失败回退系统女声 */
 export const useTutorSpeech = () => {
-  const voiceReply = ref(localStorage.getItem(VOICE_PREF_KEY) === '1')
+  const savedVoicePref = localStorage.getItem(VOICE_PREF_KEY)
+  const voiceReply = ref(savedVoicePref === null || savedVoicePref === '1')
   const speaking = ref(false)
   const loadingSpeech = ref(false)
   /** @type {HTMLAudioElement | null} */

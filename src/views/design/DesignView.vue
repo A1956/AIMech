@@ -197,7 +197,7 @@ onMounted(() => {
                 </div>
                 <router-link
                   v-if="caseMap[scheme.caseId]"
-                  :to="`/cases/${scheme.caseId}`"
+                  :to="`/learn/cases/${scheme.caseId}`"
                   class="text-sm text-accent hover:underline"
                   @click.stop
                 >

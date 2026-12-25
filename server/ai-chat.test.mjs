@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import test from 'node:test'
 import { createLlmProxyServer } from './llm-proxy.mjs'
-import { searchCases } from './ai-chat.mjs'
+import { searchCases, searchMechKnowledge } from './ai-chat.mjs'
 
 const HOST = '127.0.0.1'
 const CASES_DB = path.resolve(process.cwd(), 'mock/db.json')
@@ -45,6 +45,18 @@ test('searchCases clamps the limit and returns [] on miss / invalid input / brok
   assert.deepEqual(await searchCases(''), [])
   assert.deepEqual(await searchCases('a'.repeat(51)), [])
   assert.deepEqual(await searchCases('壁虎', 3, path.join(CASES_DB, 'missing.json')), [])
+})
+
+test('searchMechKnowledge returns mechanical details and enforces safe limits', () => {
+  const hits = searchMechKnowledge('指南车', 1)
+  assert.equal(hits.length, 1)
+  assert.equal(hits[0].name, '指南车')
+  assert.ok(hits[0].principle)
+  assert.ok(hits[0].applications.length > 0)
+
+  assert.deepEqual(searchMechKnowledge(''), [])
+  assert.deepEqual(searchMechKnowledge('x'.repeat(51)), [])
+  assert.ok(searchMechKnowledge('齿轮', 99).length <= 5)
 })
 
 test('reports not_configured without a server key and rejects invalid messages with one', async (t) => {

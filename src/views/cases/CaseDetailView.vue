@@ -90,7 +90,7 @@ onMounted(load)
             <p class="font-semibold text-sand">进阶内容需积分解锁</p>
             <p class="mt-1 text-sm text-mist">消耗 40 积分可解锁本案例完整机理与参数表。</p>
           </div>
-          <router-link to="/rewards">
+          <router-link to="/learn/rewards">
             <el-button type="warning">使用积分解锁</el-button>
           </router-link>
         </div>
@@ -157,7 +157,7 @@ onMounted(load)
                 </li>
               </ul>
               <p v-else class="text-sm text-mist">解锁后显示工程应用场景。</p>
-              <router-link class="mt-4 inline-block text-sm text-accent hover:underline" to="/design">
+              <router-link class="mt-4 inline-block text-sm text-accent hover:underline" to="/learn/design">
                 用参数推荐验证工况 →
               </router-link>
             </section>

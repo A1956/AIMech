@@ -1,6 +1,6 @@
 /** 全站命名（用户选定；路由 path 不变） */
 export const PRODUCT_TAGLINE = '机械与机器人专业智能学习平台'
-export const PRODUCT_NAME = 'AIMech仿生机械设计智能学习平台'
+export const PRODUCT_NAME = 'AIMech机械设计智能学习平台'
 
 export const PAGE_TITLES = {
   login: '登录',
@@ -12,14 +12,17 @@ export const PAGE_TITLES = {
   path: '智能学习路径',
   teacherPath: '智能教学路径',
   quiz: '答题智测',
-  rewards: '积分商城',
+  rewards: '商城',
   profile: '我的智慧档案',
   admin: '智能教学台',
+  planet: '知识星球',
   notFound: '页面不存在',
 }
 
 export const NAV_LABELS = {
   home: '首页',
+  planet: '知识星球',
+  learnCenter: '学习中心',
   tutor: 'AI助教',
   tutorPreview: 'AI助教',
   cases: '案例库',
@@ -27,7 +30,7 @@ export const NAV_LABELS = {
   design: '智慧方案',
   path: '智能学习路径',
   teacherPath: '智能教学路径',
-  rewards: '积分商城',
+  rewards: '商城',
   profile: '我的智慧档案',
   admin: '智能教学台',
   teacherCases: '案例智库',

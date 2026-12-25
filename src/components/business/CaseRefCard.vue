@@ -6,7 +6,7 @@ defineProps({
 
 <template>
   <router-link
-    :to="`/cases/${item.id}`"
+    :to="`/learn/cases/${item.id}`"
     class="mt-3 flex gap-3 rounded-xl border border-accent/20 bg-ink/40 p-3 transition hover:border-teal/60"
   >
     <img

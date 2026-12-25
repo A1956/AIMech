@@ -44,7 +44,14 @@ export const useAuth = () => {
     return found
   }
 
-  const logout = async () => {
+  const guestLogin = () => {
+    favoriteStore.reset()
+    userStore.setGuestSession()
+    return userStore.profile
+  }
+
+  const logout = async (redirect = '/login') => {
+    if (typeof redirect !== 'string' || !redirect) redirect = '/login'
     const uid = userStore.profile?.id
     userStore.clear()
     favoriteStore.reset()
@@ -54,14 +61,19 @@ export const useAuth = () => {
     } catch {
       /* ignore */
     }
-    await router.push('/login')
+    await router.push(redirect)
   }
 
   return {
     login,
+    guestLogin,
     logout,
     token: computed(() => userStore.token),
     profile: computed(() => userStore.profile),
     isTeacher: computed(() => userStore.isTeacher),
+    isGuest: computed(() => userStore.isGuest),
+    guestQuotaLeft: computed(() => userStore.guestQuotaLeft),
+    guestQuotaUsed: computed(() => userStore.guestQuotaUsed),
+    consumeGuestQuota: userStore.consumeGuestQuota,
   }
 }

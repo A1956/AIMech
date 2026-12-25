@@ -10,7 +10,7 @@ import { PRODUCT_NAME, PRODUCT_TAGLINE } from '@/types/labels'
 
 const router = useRouter()
 const route = useRoute()
-const { login } = useAuth()
+const { login, guestLogin } = useAuth()
 const { isDark, toggleTheme } = useTheme()
 
 const loading = ref(false)
@@ -31,7 +31,7 @@ const rules = {
   role: [{ required: true, message: '请选择角色', trigger: 'change' }],
 }
 
-const resolveHome = (role) => (role === 'teacher' ? '/admin' : '/')
+const resolveHome = (role) => (role === 'teacher' ? '/learn/admin' : '/learn/home')
 
 const waitForVideoEnd = (video, signal) =>
   new Promise((resolve, reject) => {
@@ -94,8 +94,8 @@ const submit = async () => {
     }
     const queried = typeof route.query.redirect === 'string' ? route.query.redirect : ''
     let redirect = queried || resolveHome(credentials.role)
-    if (credentials.role === 'student' && redirect.startsWith('/admin')) redirect = '/'
-    if (credentials.role === 'teacher' && !queried) redirect = '/admin'
+    if (credentials.role === 'student' && redirect.startsWith('/learn/admin')) redirect = '/learn/home'
+    if (credentials.role === 'teacher' && !queried) redirect = '/learn/admin'
     await router.replace(redirect || resolveHome(credentials.role))
   } catch (err) {
     resetLoginAnimation()
@@ -111,6 +111,19 @@ const fillDemo = (role) => {
   form.role = role
   form.username = role === 'teacher' ? 'teach' : 'stu'
   form.password = 'MechDemo!26A'
+}
+
+const enterAsGuest = async () => {
+  if (loading.value) return
+  loading.value = true
+  try {
+    guestLogin()
+    const queried = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    const redirect = queried && !queried.startsWith('/learn/admin') ? queried : '/learn/tutor'
+    await router.replace(redirect)
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -207,6 +220,18 @@ const fillDemo = (role) => {
           <el-button class="w-full btn-accent" type="primary" :loading="loading" @click="submit">
             进入平台
           </el-button>
+
+          <div class="my-5 flex items-center gap-3 text-xs text-mist">
+            <span class="h-px flex-1 bg-[color:var(--bio-line)]" aria-hidden="true" />
+            或
+            <span class="h-px flex-1 bg-[color:var(--bio-line)]" aria-hidden="true" />
+          </div>
+          <el-button class="w-full" plain :disabled="loading" @click="enterAsGuest">
+            游客体验 · 限 3 次提问
+          </el-button>
+          <p class="mt-3 text-center text-xs leading-5 text-mist">
+            无需账号即可体验 AI 助教，可免费提问 3 次；登录后无限提问并解锁案例库、积分与学习档案。
+          </p>
         </el-form>
       </section>
     </div>

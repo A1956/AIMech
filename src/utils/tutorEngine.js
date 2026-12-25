@@ -1,4 +1,5 @@
 import { aiSdkEnabled, streamTutorAnswer } from '@/services/aiTransport'
+import { MECH_KNOWLEDGE } from '@/data/mechKnowledge'
 
 /** 同义检索词。回答正文仍从案例字段生成，避免和库里的表述两套说法。 */
 const KEYWORDS = {
@@ -157,6 +158,55 @@ const chitchatReply = (kind, cases, inEnglish = false) => {
   return overview(cases, inEnglish)
 }
 
+/**
+ * 机械知识库打分：关键词 > 标签 > 标题/名称。
+ * keywords 命中权重最高（含英文），tags 次之，title/name 再其次。
+ */
+const scoreMech = (item, question) => {
+  const text = question.toLowerCase()
+  const keyScore = (item.keywords || []).reduce(
+    (sum, key) => sum + (text.includes(String(key).toLowerCase()) ? 3 : 0),
+    0,
+  )
+  const tagScore = (item.tags || []).reduce(
+    (sum, tag) => sum + (question.includes(tag) ? 2 : 0),
+    0,
+  )
+  const nameScore = question.includes(item.name) ? 3 : 0
+  const titleScore = question.includes(item.title.slice(0, 6)) ? 2 : 0
+  return keyScore + tagScore + nameScore + titleScore
+}
+
+/** 组装机械知识回答：专业机理 + 简洁易懂话术 + 结构 + 应用。 */
+const buildMechAnswer = (item) => {
+  const category = item.category === 'chinese' ? '中国传统机械' : '西方经典机械'
+  return [
+    `结论：这属于「${item.title}」。`,
+    `所属体系：${category}（${item.era || '年代不详'}）。`,
+    `代表器物：${item.prototype}。`,
+    `专业机理：${item.principle}`,
+    `通俗理解：${item.plainTalk}`,
+    item.structure ? `关键构件：${item.structure}` : '',
+    item.applications?.length ? `现代迁移：${item.applications.slice(0, 3).join('、')}。` : '',
+    '延伸思考：想一想它把「什么运动」转换成了「什么运动」，以及它靠什么实现省力、自锁或定向，就能抓住本质。',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/**
+ * 检索机械知识库，返回最相关条目（无命中返回 null）。
+ * 覆盖中国传统机械结构 + 西方经典机械结构。
+ */
+export const searchMechKnowledge = (question) => {
+  const text = String(question || '').trim()
+  if (!text) return null
+  const ranked = MECH_KNOWLEDGE.map((item) => ({ item, score: scoreMech(item, text) }))
+    .filter((entry) => entry.score > 0)
+    .sort((left, right) => right.score - left.score || left.item.id.localeCompare(right.item.id))
+  return ranked[0]?.item || null
+}
+
 /** 本地检索式回答，案例改了之后回答会跟着变 */
 export const askLocalTutor = (question, cases) => {
   const text = question.trim()
@@ -179,9 +229,14 @@ export const askLocalTutor = (question, cases) => {
     .filter((item) => item.score > 0)
     .sort((left, right) => right.score - left.score || left.item.id - right.item.id)
   if (!ranked.length) {
+    // 案例库未命中时，检索中西方经典机械结构知识库
+    const mech = searchMechKnowledge(text)
+    if (mech) {
+      return { content: buildMechAnswer(mech), refCaseId: null, refMechId: mech.id }
+    }
     const tip = inEnglish
       ? 'No clear case hit — try naming a bio-prototype or working condition.'
-      : '这次没有检索到足够明确的案例。把生物原型或工况再写具体一些。'
+      : '这次没有检索到足够明确的案例。把生物原型或工况再写具体一些，也可以问我中国传统机械（榫卯、指南车、水运仪象台…）或西方经典机构（四杆机构、凸轮、齿轮、擒纵机构…）。'
     return {
       content: `${overview(cases, inEnglish).content}\n\n${tip}`,
       refCaseId: null,
@@ -201,6 +256,12 @@ const catalog = (cases) =>
   cases
     .map((item) => `${item.id}. ${item.title}：${item.principle.slice(0, 80)}`)
     .join('\n')
+
+/** 机械知识库目录：中国传统 + 西方经典，仅标题与一句机理进入 system 上下文。 */
+const mechCatalog = () =>
+  MECH_KNOWLEDGE.map(
+    (item) => `· ${item.name}（${item.principle.slice(0, 48)}…）`,
+  ).join('\n')
 
 /**
  * 解析 DeepSeek 流式响应（SSE）。
@@ -381,7 +442,7 @@ const buildMessages = (question, cases, history = []) => {
     ? 'Reply in English because the user asked in English.'
     : '用户未用英语提问时，一律用中文回答，不要夹杂英文句子或英文复述。'
 
-  const system = `你是机械与机器人专业的仿生设计 AI 助教，名字叫「小智」。只用下面的案例机理回答，不要编造参数。${langRule}\n${catalog(cases)}`
+  const system = `你是机械与机器人专业的仿生设计 AI 助教，名字叫「小智」。只用下面的案例机理回答，不要编造参数。${langRule}\n${catalog(cases)}\n\n你还可以回答中西方经典机械结构（中国传统机械 + 西方经典机构）。涉及这些内容时，请先讲专业机理，再用一句通俗易懂的话解释，最后点明现代应用。可参考的机械知识库：\n${mechCatalog()}`
 
   const historyMessages = (history || [])
     .filter((item) => item && typeof item.content === 'string' && item.content.trim())
@@ -401,7 +462,7 @@ const buildVisionMessages = (question, cases, history = [], images = []) => {
     ? 'Reply in English because the user asked in English.'
     : '用户未用英语提问时，一律用中文回答，不要夹杂英文句子或英文复述。'
 
-  const system = `你是机械与机器人专业的仿生设计 AI 助教，名字叫「小智」。用户会附带产品照片、结构示意图或实验图像。请先客观描述图中与结构、尺度、材质、受力或流场相关的可见信息，再结合下面的案例机理给出可校核的分析与设计建议；不要编造图中不存在的细节和参数。${langRule}\n${catalog(cases)}`
+  const system = `你是机械与机器人专业的仿生设计 AI 助教，名字叫「小智」。用户会附带产品照片、结构示意图或实验图像。请先客观描述图中与结构、尺度、材质、受力或流场相关的可见信息，再结合下面的案例机理给出可校核的分析与设计建议；不要编造图中不存在的细节和参数。${langRule}\n${catalog(cases)}\n\n你还可以回答中西方经典机械结构（中国传统机械 + 西方经典机构）。涉及这些内容时，请先讲专业机理，再用一句通俗易懂的话解释，最后点明现代应用。可参考的机械知识库：\n${mechCatalog()}`
 
   const historyMessages = (history || [])
     .filter((item) => item && typeof item.content === 'string' && item.content.trim())
@@ -454,6 +515,7 @@ export const createTutorReply = async (question, cases, ctx = {}) => {
       return {
         content: remote.content,
         refCaseId: local.refCaseId,
+        refMechId: local.refMechId,
         source: 'vision',
         notice: '',
       }
@@ -496,6 +558,7 @@ export const createTutorReply = async (question, cases, ctx = {}) => {
     return {
       content: remote.content,
       refCaseId: local.refCaseId,
+      refMechId: local.refMechId,
       source: 'remote',
       notice: '',
     }

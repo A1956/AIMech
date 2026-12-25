@@ -428,7 +428,7 @@ export const consumeChatQuota = async (userId) => {
 
   return {
     ok: false,
-    reason: '今日免费问答已用完，请前往积分商城获取问答次数',
+    reason: '今日免费问答已用完，请前往商城获取问答次数',
     user,
   }
 }

@@ -2,12 +2,19 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { stripUser } from '@/utils/format'
 
+/** 游客可免费提问次数 */
+export const GUEST_QUOTA = 3
+
 export const useUserStore = defineStore(
   'user',
   () => {
     const token = ref('')
     const profile = ref(null)
+    /** 游客已使用的提问次数（持久化，刷新不重置） */
+    const guestQuotaUsed = ref(0)
     const isTeacher = computed(() => profile.value?.role === 'teacher')
+    const isGuest = computed(() => profile.value?.isGuest === true)
+    const guestQuotaLeft = computed(() => Math.max(0, GUEST_QUOTA - guestQuotaUsed.value))
 
     const setSession = (user) => {
       const safe = stripUser(user)
@@ -17,6 +24,36 @@ export const useUserStore = defineStore(
 
     const setProfile = (user) => {
       profile.value = stripUser(user)
+    }
+
+    /** 建立游客会话：学生视角但标记为游客，附带 3 次提问额度 */
+    const setGuestSession = () => {
+      profile.value = {
+        id: 'guest',
+        username: 'guest',
+        name: '游客',
+        role: 'student',
+        avatar: '',
+        progress: { completedCourseIds: [], studyLog: [] },
+        points: 0,
+        lastClaimDate: null,
+        chatQuota: 0,
+        unlockedCaseIds: [],
+        inventory: [],
+        chatFreeDate: null,
+        chatFreeUsed: 0,
+        dailyLearningDrawDate: null,
+        isGuest: true,
+      }
+      token.value = `guest.${Date.now()}`
+      guestQuotaUsed.value = 0
+    }
+
+    /** 游客提问：成功一次扣减一次，返回剩余次数 */
+    const consumeGuestQuota = () => {
+      if (guestQuotaLeft.value <= 0) return guestQuotaLeft.value
+      guestQuotaUsed.value += 1
+      return guestQuotaLeft.value
     }
 
     const updateProgress = (progress) => {
@@ -44,15 +81,30 @@ export const useUserStore = defineStore(
     const clear = () => {
       token.value = ''
       profile.value = null
+      guestQuotaUsed.value = 0
     }
 
-    return { token, profile, isTeacher, setSession, setProfile, updateProgress, syncPoints, clear }
+    return {
+      token,
+      profile,
+      isTeacher,
+      isGuest,
+      guestQuotaUsed,
+      guestQuotaLeft,
+      setSession,
+      setProfile,
+      setGuestSession,
+      consumeGuestQuota,
+      updateProgress,
+      syncPoints,
+      clear,
+    }
   },
   {
     persist: {
       key: 'bionic-auth',
       storage: localStorage,
-      pick: ['token', 'profile'],
+      pick: ['token', 'profile', 'guestQuotaUsed'],
     },
   },
 )

@@ -15,7 +15,7 @@ const shortVideo = computed(() => find(props.item.id))
 
 <template>
   <router-link
-    :to="`/cases/${item.id}`"
+    :to="`/learn/cases/${item.id}`"
     class="bio-card can-lift rise-in block overflow-hidden"
     :style="{ '--i': index }"
   >

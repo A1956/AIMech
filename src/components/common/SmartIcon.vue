@@ -8,6 +8,7 @@ import iconDesign from '@/assets/icons/icon-design.svg'
 import iconPath from '@/assets/icons/icon-path.svg'
 import iconProfile from '@/assets/icons/icon-profile.svg'
 import iconAdmin from '@/assets/icons/icon-admin.svg'
+import iconPlanet from '@/assets/icons/icon-planet.svg'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -23,6 +24,7 @@ const map = {
   path: iconPath,
   profile: iconProfile,
   admin: iconAdmin,
+  planet: iconPlanet,
 }
 
 const src = computed(() => map[props.name] || iconHome)
