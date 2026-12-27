@@ -217,7 +217,7 @@ const submit = async () => {
   }
 }
 
-const DEMO_PASSWORD = 'aimech2026'
+const DEMO_PASSWORD = 'Aimech@2026#Demo!'
 
 const fillDemo = (role) => {
   clearLoginError()
