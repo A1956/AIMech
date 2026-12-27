@@ -6,6 +6,7 @@ import { fetchCase, fetchCases, patchCase } from '@/api/case'
 import { createRecord } from '@/api/record'
 import CaseCard from '@/components/business/CaseCard.vue'
 import CaseShortVideo from '@/components/business/CaseShortVideo.vue'
+import LazyMount from '@/components/common/LazyMount.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -22,19 +23,46 @@ const loading = ref(true)
 const error = ref('')
 const item = ref(null)
 const related = ref([])
+const relatedLoading = ref(false)
+let relatedRequested = false
+let loadSeq = 0
 
 const favorited = computed(() => (item.value ? has(item.value.id) : false))
 const locked = computed(() => (item.value ? isCaseLocked(item.value) : false))
 
+/** 相关案例懒加载：滚动接近底部区域时才查询（列表数据走缓存，避免重复请求） */
+const loadRelated = async () => {
+  if (!item.value || relatedRequested) return
+  relatedRequested = true
+  relatedLoading.value = true
+  const detail = item.value
+  try {
+    const all = await fetchCases()
+    related.value = all.list
+      .filter((c) => c.id !== detail.id && c.tags.some((t) => detail.tags.includes(t)))
+      .slice(0, 3)
+  } catch {
+    related.value = []
+  } finally {
+    relatedLoading.value = false
+  }
+}
+
 const load = async () => {
+  const seq = ++loadSeq
   loading.value = true
   error.value = ''
   item.value = null
+  related.value = []
+  relatedRequested = false
+  relatedLoading.value = false
   try {
     const id = route.params.id
     const detail = await fetchCase(id)
+    if (seq !== loadSeq) return
     item.value = detail
     await patchCase(id, { views: Number(detail.views || 0) + 1 })
+    if (seq !== loadSeq) return
     item.value = { ...detail, views: Number(detail.views || 0) + 1 }
     if (profile.value?.id) {
       await createRecord({
@@ -44,14 +72,11 @@ const load = async () => {
         createdAt: new Date().toISOString(),
       })
     }
-    const all = await fetchCases()
-    related.value = all.list
-      .filter((c) => c.id !== detail.id && c.tags.some((t) => detail.tags.includes(t)))
-      .slice(0, 3)
   } catch (err) {
+    if (seq !== loadSeq) return
     error.value = err.userMessage || '案例详情加载失败'
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -98,7 +123,14 @@ onMounted(load)
         <div class="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
           <div class="space-y-5">
             <div class="bio-card overflow-hidden">
-              <img :src="item.cover" :alt="item.title" class="h-56 w-full object-cover md:h-72" />
+              <img
+                :src="item.cover"
+                :alt="item.title"
+                class="h-56 w-full object-cover md:h-72"
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
+              />
               <div class="flex flex-wrap gap-2 p-4">
                 <span class="rounded-full bg-teal/20 px-3 py-1 text-xs" :class="difficultyTone(item.difficulty)">
                   {{ item.difficulty }}
@@ -109,7 +141,9 @@ onMounted(load)
               </div>
             </div>
 
-            <CaseShortVideo :case-id="item.id" :title="item.title" />
+            <LazyMount :min-height="380" root-margin="300px 0px">
+              <CaseShortVideo :case-id="item.id" :title="item.title" />
+            </LazyMount>
 
             <section class="bio-card p-5">
               <h2 class="text-base font-semibold text-accent">生物原型</h2>
@@ -132,6 +166,7 @@ onMounted(load)
           </div>
 
           <div class="space-y-5">
+            <LazyMount :min-height="260" root-margin="200px 0px">
             <section class="bio-card p-5">
               <h2 class="mb-3 text-base font-semibold">关键参数表</h2>
               <div v-if="locked" class="rounded-xl border border-dashed border-[color:var(--bio-line)] px-4 py-8 text-center text-sm text-mist">
@@ -147,6 +182,7 @@ onMounted(load)
                 </el-table>
               </div>
             </section>
+            </LazyMount>
 
             <section class="bio-card p-5">
               <h2 class="mb-3 text-base font-semibold">工程应用</h2>
@@ -164,12 +200,19 @@ onMounted(load)
           </div>
         </div>
 
-        <section v-if="related.length" class="mt-8">
-          <h2 class="mb-3 text-lg font-semibold">相关案例</h2>
-          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <CaseCard v-for="(c, index) in related" :key="c.id" :item="c" :index="index" />
-          </div>
-        </section>
+        <LazyMount class="mt-8" :min-height="relatedLoading ? 200 : 0" root-margin="300px 0px" @activate="loadRelated">
+          <section v-if="relatedLoading || related.length">
+            <h2 class="mb-3 text-lg font-semibold">相关案例</h2>
+            <div v-if="relatedLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div v-for="n in 3" :key="n" class="bio-card p-4"><el-skeleton animated :rows="4" /></div>
+            </div>
+            <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <LazyMount v-for="(c, index) in related" :key="c.id" :min-height="340" :eager="index < 2">
+                <CaseCard :item="c" :index="index" />
+              </LazyMount>
+            </div>
+          </section>
+        </LazyMount>
       </template>
     </StateView>
   </div>

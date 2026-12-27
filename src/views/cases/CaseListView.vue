@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { fetchCases } from '@/api/case'
 import CaseCard from '@/components/business/CaseCard.vue'
 import BackToTop from '@/components/common/BackToTop.vue'
+import LazyMount from '@/components/common/LazyMount.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import { useRevealOnScroll } from '@/composables/useRevealOnScroll'
@@ -71,11 +72,11 @@ const setupSentinel = () => {
   loadObserver.observe(sentinelRef.value)
 }
 
-const loadSource = async () => {
+const loadSource = async (force = false) => {
   sourceLoading.value = true
   sourceError.value = ''
   try {
-    const res = await fetchCases({ _sort: 'createdAt', _order: 'desc' })
+    const res = await fetchCases({ _sort: 'createdAt', _order: 'desc' }, { force: force === true })
     allCases.value = res.list
     visibleCount.value = pageSize
     reset()
@@ -112,7 +113,7 @@ onUnmounted(() => {
 
 <template>
   <div>
-    <PageHeader title="案例库" subtitle="智慧搜索：按生物原型、仿生机理与工程参数检索；下滑逐步显示案例。" />
+    <PageHeader title="案例库" subtitle="智慧搜索：按生物原型、仿生机理与工程参数检索；卡片与图片进入视口时按需加载。" />
 
     <div class="bio-card mb-5 p-4">
       <p class="mb-3 text-xs font-medium text-accent">智慧搜索</p>
@@ -136,7 +137,7 @@ onUnmounted(() => {
       :empty="!filtered.length"
       empty-title="没有匹配的案例"
       empty-text="试试清空标签或换一个关键词。"
-      @retry="loadSource"
+      @retry="loadSource(true)"
     >
       <template #loading>
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -153,7 +154,9 @@ onUnmounted(() => {
           :data-reveal-id="item.id"
           :ref="setRevealRef(item.id)"
         >
-          <CaseCard :item="item" :index="index" />
+          <LazyMount :min-height="340" :eager="index < 3" root-margin="200px 0px">
+            <CaseCard :item="item" :index="index" :priority="index < 3" />
+          </LazyMount>
         </div>
       </div>
       <div ref="sentinelRef" class="h-8" aria-hidden="true" />

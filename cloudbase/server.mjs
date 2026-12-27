@@ -896,7 +896,7 @@ const tryStatic = (res, pathname) => {
 }
 
 // 旧 workbuddy 预览域名整体 301 到 CloudBase 云托管正式地址（仅旧域名生效，云托管自身不受影响）
-const REDIRECT_TARGET = process.env.REDIRECT_TARGET || 'https://aimech-373685-4-1581442508.sh.run.tcloudbase.com'
+const REDIRECT_TARGET = process.env.REDIRECT_TARGET || 'https://amech-v2-d6gvnbqth05bed537-1581442508.ap-shanghai.app.tcloudbase.com'
 // .redirect 标记文件只存在于旧预览部署中（.dockerignore 已排除），确保不影响云托管容器
 const REDIRECT_ALL = fs.existsSync(path.join(__dirname, '.redirect'))
 
