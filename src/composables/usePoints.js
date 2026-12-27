@@ -18,7 +18,13 @@ import {
 import { useAuth } from '@/composables/useAuth'
 import { useUserStore } from '@/stores/user'
 import { formatDay } from '@/utils/format'
-import { LOCKED_DIFFICULTIES, POINTS_RULES, calcLevel, formatLevel } from '@/types/points'
+import {
+  LOCKED_DIFFICULTIES,
+  POINTS_RULES,
+  calcLevel,
+  calcLevelInfo,
+  calcRedeemableChatCount,
+} from '@/types/points'
 
 /** 学生积分领取 / 兑换 / 问答额度 */
 export const usePoints = () => {
@@ -26,9 +32,16 @@ export const usePoints = () => {
   const userStore = useUserStore()
 
   const points = computed(() => Number(profile.value?.points || 0))
-  const level = computed(() => calcLevel(points.value))
-  const levelLabel = computed(() => formatLevel(points.value))
+  const levelExp = computed(() => {
+    const raw = profile.value?.levelExp
+    return raw === undefined || raw === null ? points.value : Number(raw) || 0
+  })
+  const levelInfo = computed(() => calcLevelInfo(levelExp.value, points.value))
+  const level = computed(() => levelInfo.value.level)
+  const levelLabel = computed(() => levelInfo.value.label)
   const chatQuota = computed(() => Number(profile.value?.chatQuota || 0))
+  // 按当前可用积分可兑换的问答次数（修正此前误把已购额度当成可兑换次数的问题）
+  const redeemableChatCount = computed(() => calcRedeemableChatCount(points.value))
   const unlockedCaseIds = computed(() => profile.value?.unlockedCaseIds || [])
   const inventory = computed(() => profile.value?.inventory || [])
   const claimedToday = computed(() => profile.value?.lastClaimDate === formatDay(new Date()))
@@ -147,8 +160,10 @@ export const usePoints = () => {
   return {
     points,
     level,
+    levelInfo,
     levelLabel,
     chatQuota,
+    redeemableChatCount,
     unlockedCaseIds,
     inventory,
     claimedToday,

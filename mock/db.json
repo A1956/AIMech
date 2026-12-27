@@ -3,7 +3,6 @@
     {
       "id": 1,
       "username": "stu",
-      "password": "MechDemo!26A",
       "name": "林知衡",
       "role": "student",
       "avatar": "",
@@ -76,9 +75,9 @@
           }
         ]
       },
-      "points": 1765,
+      "points": 300,
       "lastClaimDate": "2026-11-13",
-      "chatQuota": 30,
+      "chatQuota": 0,
       "unlockedCaseIds": [
         1
       ],
@@ -87,18 +86,19 @@
         "review_card",
         "review_card"
       ],
-      "chatFreeDate": "2026-11-15",
-      "chatFreeUsed": 6,
+      "chatFreeDate": "2026-12-27",
+      "chatFreeUsed": 10,
       "dailyLearningDrawDate": "2026-11-13",
       "processedPointOrderIds": [
         "purchase-mwhvsou1-l9v9yg",
         "purchase-mwhwijon-5lha7z"
-      ]
+      ],
+      "password_hash": "$2b$10$g21bwnMBl2tfhSTx5FzCt.RO7WWKuR52oagcKY839VzU37QPL8WJe",
+      "levelExp": 1340
     },
     {
       "id": 2,
       "username": "teach",
-      "password": "MechDemo!26A",
       "name": "周衡",
       "role": "teacher",
       "avatar": "",
@@ -112,12 +112,13 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$g21bwnMBl2tfhSTx5FzCt.RO7WWKuR52oagcKY839VzU37QPL8WJe",
+      "levelExp": 0
     },
     {
       "id": 3,
       "username": "stu2",
-      "password": "MechDemo!26A",
       "name": "陈予安",
       "role": "student",
       "avatar": "",
@@ -165,6 +166,22 @@
           {
             "date": "2026-12-23",
             "minutes": 39
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 88
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 60
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 55
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 58
           }
         ]
       },
@@ -174,12 +191,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$oHoj25XoSMwiWdd3eB3BWukHTvGDi5ii5jbW2j69VlXvieUysAG9a"
     },
     {
       "id": 4,
       "username": "stu3",
-      "password": "MechDemo!26A",
       "name": "赵景行",
       "role": "student",
       "avatar": "",
@@ -233,6 +250,18 @@
           {
             "date": "2026-12-23",
             "minutes": 46
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 34
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 69
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 28
           }
         ]
       },
@@ -242,12 +271,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$xvBX4WyJCtgpSMO0GBz5AO06uGRu3beMj8n0QGHPju5wEFmWaRr76"
     },
     {
       "id": 5,
       "username": "20260101",
-      "password": "MechDemo!26A",
       "name": "徐星清",
       "role": "student",
       "avatar": "",
@@ -301,6 +330,14 @@
           {
             "date": "2026-12-23",
             "minutes": 24
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 86
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 18
           }
         ]
       },
@@ -310,12 +347,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$92ZETBi5Hbr5ISOFEsx5LuoACzevfZPH4K9cMVNih9Uz93l4tZ.j6"
     },
     {
       "id": 6,
       "username": "20260102",
-      "password": "MechDemo!26A",
       "name": "郑思川",
       "role": "student",
       "avatar": "",
@@ -389,12 +426,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$lmJLzKU4bH4ZYtQbsZZpEuuKx5YIv.sW3ZLWkLl1U3VPaoW9n2MYi"
     },
     {
       "id": 7,
       "username": "20260103",
-      "password": "MechDemo!26A",
       "name": "黄安远",
       "role": "student",
       "avatar": "",
@@ -444,6 +481,18 @@
           {
             "date": "2026-12-23",
             "minutes": 39
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 54
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 65
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 65
           }
         ]
       },
@@ -453,12 +502,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$xul6roV0mgjHVLyjTY9gsO2fWz6xU3HSDWJugNeKriaHta/mMJqxu"
     },
     {
       "id": 8,
       "username": "20260104",
-      "password": "MechDemo!26A",
       "name": "刘子睿",
       "role": "student",
       "avatar": "",
@@ -521,12 +570,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$6SONwdVDO1q2oFtB6aKVi.IxUyA0p38zQOs8Fjcb997ft9Ge1KQnm"
     },
     {
       "id": 9,
       "username": "20260105",
-      "password": "MechDemo!26A",
       "name": "黄清安",
       "role": "student",
       "avatar": "",
@@ -588,12 +637,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$E2Thfc/T0O.WsWVjCOa.K.YbdJuYftjW5RZOy3JVmgMv3NRUQsZBW"
     },
     {
       "id": 10,
       "username": "20260106",
-      "password": "MechDemo!26A",
       "name": "刘思阳",
       "role": "student",
       "avatar": "",
@@ -655,6 +704,22 @@
           {
             "date": "2026-12-23",
             "minutes": 48
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 59
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 63
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 49
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 32
           }
         ]
       },
@@ -664,12 +729,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$0S6y.4OqYJhErNV5IRqf0.IiYqjwYb16DEWn7BTA.UDbtvNdGoc9S"
     },
     {
       "id": 11,
       "username": "20260107",
-      "password": "MechDemo!26A",
       "name": "林若川",
       "role": "student",
       "avatar": "",
@@ -744,12 +809,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$C4TltW59jOvHF4kp0IKdlOsZxUOSlMSrx2i4BK.rgMA4YMOfhgRfi"
     },
     {
       "id": 12,
       "username": "20260108",
-      "password": "MechDemo!26A",
       "name": "刘星桐",
       "role": "student",
       "avatar": "",
@@ -806,6 +871,18 @@
           {
             "date": "2026-12-23",
             "minutes": 58
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 61
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 70
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 30
           }
         ]
       },
@@ -815,12 +892,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$1TZoFuY195oXA4285QX2beLA.VcSIQVajDuvIADAdG2uU7WrzAzW6"
     },
     {
       "id": 13,
       "username": "20260109",
-      "password": "MechDemo!26A",
       "name": "徐若悦",
       "role": "student",
       "avatar": "",
@@ -891,12 +968,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$MWltdEGaiGRp9zzc.mgHhufIzTmWiQ6tznKZ1gTklhhCi4s1LbC82"
     },
     {
       "id": 14,
       "username": "20260110",
-      "password": "MechDemo!26A",
       "name": "马星远",
       "role": "student",
       "avatar": "",
@@ -967,12 +1044,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$ZXO8VkIx.s16pHhjNhhZJuXT5qsHw89ficrd5W/pQMsEtAIavCYhq"
     },
     {
       "id": 15,
       "username": "20260111",
-      "password": "MechDemo!26A",
       "name": "刘文阳",
       "role": "student",
       "avatar": "",
@@ -1046,12 +1123,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$pjt6Vj2UZ7Jv9tfSkD02H.Eil03oauGwRjWOkLqCHAiywZwQPxKgq"
     },
     {
       "id": 16,
       "username": "20260112",
-      "password": "MechDemo!26A",
       "name": "宋景清",
       "role": "student",
       "avatar": "",
@@ -1097,6 +1174,10 @@
           {
             "date": "2026-12-23",
             "minutes": 54
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 69
           }
         ]
       },
@@ -1106,12 +1187,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$9gwQ1tHgweW90ZGFqSf7PeCl/lBEqHWPP0v1F2iL6LPsYQ0gNyIJO"
     },
     {
       "id": 17,
       "username": "20260113",
-      "password": "MechDemo!26A",
       "name": "罗雨然",
       "role": "student",
       "avatar": "",
@@ -1157,6 +1238,18 @@
           {
             "date": "2026-12-23",
             "minutes": 61
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 18
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 31
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 79
           }
         ]
       },
@@ -1166,12 +1259,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$CtXzGHhLttJlrtCyOQfm7et.geRfgjIKQzO49NG9MrTcX/JufZJPa"
     },
     {
       "id": 18,
       "username": "20260114",
-      "password": "MechDemo!26A",
       "name": "张安宁",
       "role": "student",
       "avatar": "",
@@ -1245,12 +1338,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$DVvK94tslpV2xB3AzVKbPuya5o7nGI.DmJBkzEdMm1clDbmaJvROO"
     },
     {
       "id": 19,
       "username": "20260115",
-      "password": "MechDemo!26A",
       "name": "吴书宁",
       "role": "student",
       "avatar": "",
@@ -1292,6 +1385,14 @@
           {
             "date": "2026-12-23",
             "minutes": 44
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 47
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 24
           }
         ]
       },
@@ -1301,12 +1402,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$0oM79Tj3t09i.U0HZF8aGOygHUdF4.KDEQFKnwiVGwpt6V6/PITpK"
     },
     {
       "id": 20,
       "username": "20260116",
-      "password": "MechDemo!26A",
       "name": "罗若轩",
       "role": "student",
       "avatar": "",
@@ -1381,12 +1482,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$XySW1k5gRu3BPmBex8aHPO9R99/9sVTW9HUhw68qfFz6trBaEZpyO"
     },
     {
       "id": 21,
       "username": "20260117",
-      "password": "MechDemo!26A",
       "name": "宋明然",
       "role": "student",
       "avatar": "",
@@ -1464,12 +1565,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$XPuChJDb5bzoaDp9PxIwcuTSijAbpTAgYnKYvhmvBTfWJ92Ko5D4i"
     },
     {
       "id": 22,
       "username": "20260118",
-      "password": "MechDemo!26A",
       "name": "谢以禾",
       "role": "student",
       "avatar": "",
@@ -1527,6 +1628,22 @@
           {
             "date": "2026-12-23",
             "minutes": 60
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 78
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 72
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 47
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 70
           }
         ]
       },
@@ -1536,12 +1653,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$lKqFqOjR9TYc3q.Z9mDmKO0fXNz3XClpKfuIbqYFUFkc3h1poJGpK"
     },
     {
       "id": 23,
       "username": "20260119",
-      "password": "MechDemo!26A",
       "name": "何嘉清",
       "role": "student",
       "avatar": "",
@@ -1596,12 +1713,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$v68HJfoLQvrzP/2TDiqejOOqWfHReyfjp8K9UQOKVc.7OEyo39HLu"
     },
     {
       "id": 24,
       "username": "20260120",
-      "password": "MechDemo!26A",
       "name": "梁雨川",
       "role": "student",
       "avatar": "",
@@ -1679,12 +1796,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$ZkrbWZdWK9/.fi3ZdNIlwOiD3xHAP5psgSo1y4oYaoRoW9o8aB8pS"
     },
     {
       "id": 25,
       "username": "20260121",
-      "password": "MechDemo!26A",
       "name": "刘星轩",
       "role": "student",
       "avatar": "",
@@ -1755,12 +1872,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$L9Pv4RkdeUoG43sTjpjRuOcspwr.id5ImK89YSFQia7ncEZGZRMhO"
     },
     {
       "id": 26,
       "username": "20260122",
-      "password": "MechDemo!26A",
       "name": "马若川",
       "role": "student",
       "avatar": "",
@@ -1819,12 +1936,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$pFBQHexDIqzvOd1MXWqAfuVl6zVmNULuOlxk37SsIuur7f5W7QG4."
     },
     {
       "id": 27,
       "username": "20260123",
-      "password": "MechDemo!26A",
       "name": "林清阳",
       "role": "student",
       "avatar": "",
@@ -1894,12 +2011,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$wZqDFP02GsiS9J6FNsk3V.5zDeFEDXBjTf8PBe0Rw1FjpuoJ32Lim"
     },
     {
       "id": 28,
       "username": "20260124",
-      "password": "MechDemo!26A",
       "name": "宋承清",
       "role": "student",
       "avatar": "",
@@ -1961,6 +2078,18 @@
           {
             "date": "2026-12-23",
             "minutes": 69
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 37
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 57
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 57
           }
         ]
       },
@@ -1970,12 +2099,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$SyCnPxDYAsBAAqXzxjNwweWT86Z5WjquWX2ItHFWA2VnUV0YKiZBm"
     },
     {
       "id": 29,
       "username": "20260125",
-      "password": "MechDemo!26A",
       "name": "胡雨桐",
       "role": "student",
       "avatar": "",
@@ -2050,12 +2179,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$qrQlyiCusJTK/1jV1Ry/hOAg3IFx7kNiAR4RCmuH/Y4OpWb5w6ahu"
     },
     {
       "id": 30,
       "username": "20260126",
-      "password": "MechDemo!26A",
       "name": "高子辰",
       "role": "student",
       "avatar": "",
@@ -2125,12 +2254,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$QMXftnahW43jZZJzoyOet.6XHbHu.9XzCAI.vuixYo7X4h3z4EceW"
     },
     {
       "id": 31,
       "username": "20260127",
-      "password": "MechDemo!26A",
       "name": "王书睿",
       "role": "student",
       "avatar": "",
@@ -2193,12 +2322,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$FCiyz.rWZBynwzM0DjiHj.lyVcCwVl5YJxek2dEl067gX79NnoLtS"
     },
     {
       "id": 32,
       "username": "20260128",
-      "password": "MechDemo!26A",
       "name": "高思阳",
       "role": "student",
       "avatar": "",
@@ -2257,12 +2386,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$PyUFSNLZkCllhpsRE86JjuZt7WU7cdSkAT9MFtL2Kgse0HLGY44fW"
     },
     {
       "id": 33,
       "username": "20260129",
-      "password": "MechDemo!26A",
       "name": "宋若川",
       "role": "student",
       "avatar": "",
@@ -2320,12 +2449,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$b1BE5goR.wZ21NeexCHNTOmQP8ok/e0580DScf/P0A0djyQ1WUWNy"
     },
     {
       "id": 34,
       "username": "20260130",
-      "password": "MechDemo!26A",
       "name": "刘安阳",
       "role": "student",
       "avatar": "",
@@ -2384,12 +2513,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$8L6pOpIXw5XApJVYk32Xnul4CdiL4TpClYEy9MVtb5qcca.u/m8tK"
     },
     {
       "id": 35,
       "username": "20260131",
-      "password": "MechDemo!26A",
       "name": "孙景川",
       "role": "student",
       "avatar": "",
@@ -2460,12 +2589,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$.rs5p7YT8arn10kP.wSo9OXxNPyMtW8CVyfHGXurktkYQswuOQaha"
     },
     {
       "id": 36,
       "username": "20260132",
-      "password": "MechDemo!26A",
       "name": "郑子宁",
       "role": "student",
       "avatar": "",
@@ -2534,6 +2663,18 @@
           {
             "date": "2026-12-23",
             "minutes": 83
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 16
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 45
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 89
           }
         ]
       },
@@ -2543,12 +2684,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$Ir56QzvraqzqwF1kLdTQ.ubWGhCjR15bXvwS033upZqMpB52PDfwq"
     },
     {
       "id": 37,
       "username": "20260133",
-      "password": "MechDemo!26A",
       "name": "林嘉铭",
       "role": "student",
       "avatar": "",
@@ -2602,6 +2743,14 @@
           {
             "date": "2026-12-23",
             "minutes": 89
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 48
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 67
           }
         ]
       },
@@ -2611,12 +2760,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$PX2os2hbm7kOMOSNMJRPfeUePfT10Vqel508XoIvkMd.A2fGUsT7S"
     },
     {
       "id": 38,
       "username": "20260134",
-      "password": "MechDemo!26A",
       "name": "马明妍",
       "role": "student",
       "avatar": "",
@@ -2691,12 +2840,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$qEVKy843PKVWhRR4a3EcVuZG5XVY4WN.wp8ds0y5DvlLWYnCmzuxC"
     },
     {
       "id": 39,
       "username": "20260135",
-      "password": "MechDemo!26A",
       "name": "张雨轩",
       "role": "student",
       "avatar": "",
@@ -2762,12 +2911,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$vy9XNcEr2UdUsLLln2vXl.rCKSGbSPNkjKzojLVJVTLu4bfL/p7zi"
     },
     {
       "id": 40,
       "username": "20260136",
-      "password": "MechDemo!26A",
       "name": "黄知航",
       "role": "student",
       "avatar": "",
@@ -2809,6 +2958,14 @@
           {
             "date": "2026-12-23",
             "minutes": 77
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 83
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 27
           }
         ]
       },
@@ -2818,12 +2975,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$bsXzY7HoBVjxlI4KXOKys.zv4tOO6mvf0YjsqAXosbrMYdscdXJE2"
     },
     {
       "id": 41,
       "username": "20260137",
-      "password": "MechDemo!26A",
       "name": "林清清",
       "role": "student",
       "avatar": "",
@@ -2878,12 +3035,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$q..CcfE/rNiHJ9HT5KRI5u5vHOHY9aINQKhxwCzIIMqVNBZbZR5Hm"
     },
     {
       "id": 42,
       "username": "20260138",
-      "password": "MechDemo!26A",
       "name": "马思远",
       "role": "student",
       "avatar": "",
@@ -2957,12 +3114,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$5lK29sTNO2j.Mqn86jAL4eSjHs/WjP4oSP8PHAuWq38PSCcdNSbQC"
     },
     {
       "id": 43,
       "username": "20260139",
-      "password": "MechDemo!26A",
       "name": "何景川",
       "role": "student",
       "avatar": "",
@@ -3013,12 +3170,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$a4QdeC7WRv7uH7swhMCkd.gTILnhnMZ7TX1no2okpwIOfUhV0atOq"
     },
     {
       "id": 44,
       "username": "20260140",
-      "password": "MechDemo!26A",
       "name": "黄思安",
       "role": "student",
       "avatar": "",
@@ -3085,12 +3242,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$hSooYjlQIgLKGUuU/LC4I.SfFduGNLKQSE/1HrXsTujUGJH8N/JaC"
     },
     {
       "id": 45,
       "username": "20260201",
-      "password": "MechDemo!26A",
       "name": "高星悦",
       "role": "student",
       "avatar": "",
@@ -3155,6 +3312,10 @@
           {
             "date": "2026-12-23",
             "minutes": 28
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 41
           }
         ]
       },
@@ -3164,12 +3325,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$nLdtlwybtXyz6Eu1Ic77IuCni.0lQSQMZAWWiuat1X5zDOJgyHrgW"
     },
     {
       "id": 46,
       "username": "20260202",
-      "password": "MechDemo!26A",
       "name": "胡若宁",
       "role": "student",
       "avatar": "",
@@ -3227,6 +3388,10 @@
           {
             "date": "2026-12-23",
             "minutes": 36
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 83
           }
         ]
       },
@@ -3236,12 +3401,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$MGKM5dJUpVzsdRLHNmpRquHyn2YrCw.QSJM6Lyro06oFRzMBHLajq"
     },
     {
       "id": 47,
       "username": "20260203",
-      "password": "MechDemo!26A",
       "name": "张亦禾",
       "role": "student",
       "avatar": "",
@@ -3316,12 +3481,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$TouhrfTfqDr8Tq7yyXG8FOkVVQhgxy1KeT1lJxFH8LECHzwCoujlK"
     },
     {
       "id": 48,
       "username": "20260204",
-      "password": "MechDemo!26A",
       "name": "罗亦妍",
       "role": "student",
       "avatar": "",
@@ -3379,12 +3544,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$g/aQouQ6t.OD7/nv//hEU..4J0ZcUzV3e8.RMxtJX3CZFyxcwSydu"
     },
     {
       "id": 49,
       "username": "20260205",
-      "password": "MechDemo!26A",
       "name": "刘清清",
       "role": "student",
       "avatar": "",
@@ -3434,6 +3599,14 @@
           {
             "date": "2026-12-23",
             "minutes": 28
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 37
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 80
           }
         ]
       },
@@ -3443,12 +3616,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$gcBqVThLRQvbqrwGaVI7aelu6gY1MCskYVlVyrUbbdCeY1xA1kn0y"
     },
     {
       "id": 50,
       "username": "20260206",
-      "password": "MechDemo!26A",
       "name": "郑承禾",
       "role": "student",
       "avatar": "",
@@ -3519,12 +3692,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$LR6A1tInO5ClKhfQvY7Ug.e98vMaYaSVaR.Hzq6PuC1O4Nn6jXudq"
     },
     {
       "id": 51,
       "username": "20260207",
-      "password": "MechDemo!26A",
       "name": "黄子远",
       "role": "student",
       "avatar": "",
@@ -3598,12 +3771,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$LXObaUEa4RKelwCsx1PKmuCIrJ1.e4OLKe0g8HRbQ1UX8CDu5CRp."
     },
     {
       "id": 52,
       "username": "20260208",
-      "password": "MechDemo!26A",
       "name": "孙书阳",
       "role": "student",
       "avatar": "",
@@ -3666,12 +3839,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$j6nVhd9OpAUKlw52hwP7qO.BubshaRJ25RIMIcbQRPGOxhBxmQTvO"
     },
     {
       "id": 53,
       "username": "20260209",
-      "password": "MechDemo!26A",
       "name": "马子悦",
       "role": "student",
       "avatar": "",
@@ -3742,12 +3915,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$1u19vgSbxyzlSvGDvM6BQ.E37JmKi2B4SsOxSROUsjBojA9tM8wvO"
     },
     {
       "id": 54,
       "username": "20260210",
-      "password": "MechDemo!26A",
       "name": "郭子轩",
       "role": "student",
       "avatar": "",
@@ -3805,12 +3978,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$lNl5RS3hmKdsWAR/gb8INuE6eHnnhOTjokzjTF5bxh6IqAoYxdI.a"
     },
     {
       "id": 55,
       "username": "20260211",
-      "password": "MechDemo!26A",
       "name": "王文铭",
       "role": "student",
       "avatar": "",
@@ -3872,6 +4045,18 @@
           {
             "date": "2026-12-23",
             "minutes": 55
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 20
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 53
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 41
           }
         ]
       },
@@ -3881,12 +4066,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$hwc4tfEW.b2FmnWKEmgNc.diE92SFwZezzP/cGbhOaf0YXIi8Q/Zi"
     },
     {
       "id": 56,
       "username": "20260212",
-      "password": "MechDemo!26A",
       "name": "张承桐",
       "role": "student",
       "avatar": "",
@@ -3945,12 +4130,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$Ju4yMwBYbQAMYqTqa1R.6uzGPkpXyjv9hP2CakzO5IqHb95rEpCwy"
     },
     {
       "id": 57,
       "username": "20260213",
-      "password": "MechDemo!26A",
       "name": "郭景清",
       "role": "student",
       "avatar": "",
@@ -4007,6 +4192,14 @@
           {
             "date": "2026-12-23",
             "minutes": 68
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 43
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 88
           }
         ]
       },
@@ -4016,12 +4209,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$VaMvltSSX5APDsUnge1k7u3xtiY7suKjU265XCTlU0hGObUO.NWZS"
     },
     {
       "id": 58,
       "username": "20260214",
-      "password": "MechDemo!26A",
       "name": "徐承禾",
       "role": "student",
       "avatar": "",
@@ -4088,12 +4281,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$rxMDS0Q9P0S3jXFvSzyAhOaEEwjY2gF0kJYsBn4klb0wjnfq4iWLm"
     },
     {
       "id": 59,
       "username": "20260215",
-      "password": "MechDemo!26A",
       "name": "孙若然",
       "role": "student",
       "avatar": "",
@@ -4148,12 +4341,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$baRX2SO41xUHj.9wbwcE1eRA69d7nSDw7KjmQUUIGFWtd237cG0H2"
     },
     {
       "id": 60,
       "username": "20260216",
-      "password": "MechDemo!26A",
       "name": "谢以远",
       "role": "student",
       "avatar": "",
@@ -4215,12 +4408,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$thkG2BdfiaAJ4DQeiG9VQOemHC4ahhfyBS1ZwNwCsPzMb5otjB6Ee"
     },
     {
       "id": 61,
       "username": "20260217",
-      "password": "MechDemo!26A",
       "name": "吴若安",
       "role": "student",
       "avatar": "",
@@ -4275,12 +4468,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$R4ENvGki/9mCjkHbTInhAeBJMr9E.m2bgqrQoondeCoVrquLA0fRy"
     },
     {
       "id": 62,
       "username": "20260218",
-      "password": "MechDemo!26A",
       "name": "胡景川",
       "role": "student",
       "avatar": "",
@@ -4339,12 +4532,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$huWVA3Lrx/HRbHO008RTL.uwVV9Qsr28ySShZ0VVFyc.aTZHJa3cS"
     },
     {
       "id": 63,
       "username": "20260219",
-      "password": "MechDemo!26A",
       "name": "李思川",
       "role": "student",
       "avatar": "",
@@ -4406,12 +4599,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$yIhD7.lCF72TeERfXoaROelH/nxv2qB3aewjJZ1Z0Rt21tA.rhwyi"
     },
     {
       "id": 64,
       "username": "20260220",
-      "password": "MechDemo!26A",
       "name": "谢清航",
       "role": "student",
       "avatar": "",
@@ -4462,12 +4655,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$8y5qUnxwIEKqfR8Z99cyb.toSZSoEni4k67i.cU8eNGc3gy2bOdrq"
     },
     {
       "id": 65,
       "username": "20260221",
-      "password": "MechDemo!26A",
       "name": "王若禾",
       "role": "student",
       "avatar": "",
@@ -4522,12 +4715,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$lvCrDxjQMnS6kGVrznGD4OKU1.h7HzvHEUQ1WJad5JBMAhx1roahq"
     },
     {
       "id": 66,
       "username": "20260222",
-      "password": "MechDemo!26A",
       "name": "徐嘉航",
       "role": "student",
       "avatar": "",
@@ -4584,6 +4777,18 @@
           {
             "date": "2026-12-23",
             "minutes": 63
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 83
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 75
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 19
           }
         ]
       },
@@ -4593,12 +4798,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$UvjU0nD/UurTECr8GhyM/eMYitgtb9KLPMTBKDgwHciwzZewscebe"
     },
     {
       "id": 67,
       "username": "20260223",
-      "password": "MechDemo!26A",
       "name": "林景铭",
       "role": "student",
       "avatar": "",
@@ -4649,12 +4854,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$6TOM9IGAqQ77HesMKVbCm.xCytp2hEVuMACnKlDCpR7e7FCnBWTl2"
     },
     {
       "id": 68,
       "username": "20260224",
-      "password": "MechDemo!26A",
       "name": "郑以睿",
       "role": "student",
       "avatar": "",
@@ -4713,12 +4918,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$T8CnzxtPSlO6SHGN5G/mvuvvuBZEz3a.sB9b9Kv8CgcTvItDQE9ey"
     },
     {
       "id": 69,
       "username": "20260225",
-      "password": "MechDemo!26A",
       "name": "谢子铭",
       "role": "student",
       "avatar": "",
@@ -4776,12 +4981,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$5gtf6kxNZmm3kOi2eTGYqes5zX6mUFMC0aTPkb.94p/RVe.KfQaWW"
     },
     {
       "id": 70,
       "username": "20260226",
-      "password": "MechDemo!26A",
       "name": "郑若航",
       "role": "student",
       "avatar": "",
@@ -4835,6 +5040,18 @@
           {
             "date": "2026-12-23",
             "minutes": 59
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 19
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 54
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 55
           }
         ]
       },
@@ -4844,12 +5061,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$zrP4S7UdwDcN0wDOuAG7g.ShHX6wiS9OQoHugZbUaERaX9fYAcmOW"
     },
     {
       "id": 71,
       "username": "20260227",
-      "password": "MechDemo!26A",
       "name": "宋亦阳",
       "role": "student",
       "avatar": "",
@@ -4920,12 +5137,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$U9dHzv.DjgSVJW1ZVh246.3L0pye90gBuPJ8nzTBIX2myAQOWd/xK"
     },
     {
       "id": 72,
       "username": "20260228",
-      "password": "MechDemo!26A",
       "name": "王书安",
       "role": "student",
       "avatar": "",
@@ -4990,6 +5207,10 @@
           {
             "date": "2026-12-23",
             "minutes": 42
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 59
           }
         ]
       },
@@ -4999,12 +5220,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$nxQndXicrapmLupXRo3g0uFRuO4WrFaFh1ReMaPkjfFzZNGzcMnf."
     },
     {
       "id": 73,
       "username": "20260229",
-      "password": "MechDemo!26A",
       "name": "林承悦",
       "role": "student",
       "avatar": "",
@@ -5067,12 +5288,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$g6xq.DescSkH7pGgWF7gtuJPt01buCs5Qpjvtl3ZYmkGwYKO.rhhy"
     },
     {
       "id": 74,
       "username": "20260230",
-      "password": "MechDemo!26A",
       "name": "罗书航",
       "role": "student",
       "avatar": "",
@@ -5134,6 +5355,18 @@
           {
             "date": "2026-12-23",
             "minutes": 55
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 76
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 29
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 80
           }
         ]
       },
@@ -5143,12 +5376,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$YnHXDxY49CLMmQZ5cHeRxehHzNE0vB0q4P7/MvlVTdgraS9XIXbEO"
     },
     {
       "id": 75,
       "username": "20260231",
-      "password": "MechDemo!26A",
       "name": "朱书川",
       "role": "student",
       "avatar": "",
@@ -5210,12 +5443,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$7/kpXjSy4fz2dxtpw8VdpO.AymS7VJZT4fT6zYclokmg/w3iqVe7u"
     },
     {
       "id": 76,
       "username": "20260232",
-      "password": "MechDemo!26A",
       "name": "梁子禾",
       "role": "student",
       "avatar": "",
@@ -5277,6 +5510,26 @@
           {
             "date": "2026-12-23",
             "minutes": 65
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 42
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 81
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 17
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 40
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 63
           }
         ]
       },
@@ -5286,12 +5539,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$AHnNc5vdNjhzo9xgcC.HJeozkfftSGmW2ajA6PHrjdE2.Q8alVhN."
     },
     {
       "id": 77,
       "username": "20260233",
-      "password": "MechDemo!26A",
       "name": "黄景禾",
       "role": "student",
       "avatar": "",
@@ -5362,12 +5615,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$UjlqTPQuxO87tRN3pK7TYOt5AUPWho/wnPLm91hsNGfcaI70j2lSu"
     },
     {
       "id": 78,
       "username": "20260234",
-      "password": "MechDemo!26A",
       "name": "王清清",
       "role": "student",
       "avatar": "",
@@ -5428,6 +5681,18 @@
           {
             "date": "2026-12-23",
             "minutes": 48
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 52
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 48
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 85
           }
         ]
       },
@@ -5437,12 +5702,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$Le7fjGU.hD5Bj5XcCw1kiea2YRDPH4Y8rX1jSm5H8f1yTh2zv14Di"
     },
     {
       "id": 79,
       "username": "20260235",
-      "password": "MechDemo!26A",
       "name": "宋清桐",
       "role": "student",
       "avatar": "",
@@ -5497,12 +5762,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$CNd6ITr8Mj2EsaUH1gV8VOmbV.iGW7dMSn4kTyrEW540ZAJxH5gvm"
     },
     {
       "id": 80,
       "username": "20260236",
-      "password": "MechDemo!26A",
       "name": "李景铭",
       "role": "student",
       "avatar": "",
@@ -5564,6 +5829,14 @@
           {
             "date": "2026-12-23",
             "minutes": 61
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 55
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 76
           }
         ]
       },
@@ -5573,12 +5846,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$/83PairWplg1zshtyyqzEuNmxpxC9GkwsGhZjw.SK/Bb9Dkj4cOsy"
     },
     {
       "id": 81,
       "username": "20260237",
-      "password": "MechDemo!26A",
       "name": "朱亦睿",
       "role": "student",
       "avatar": "",
@@ -5656,12 +5929,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$hQOg5clv3SDlwALu4julaeryVfsr4ssTmgIMqFdu2MUnYsyEZelfm"
     },
     {
       "id": 82,
       "username": "20260238",
-      "password": "MechDemo!26A",
       "name": "宋明宁",
       "role": "student",
       "avatar": "",
@@ -5728,12 +6001,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$Lnsy/ehPEr9Snz9a5P3LWOJvruYwvlKsUNU4XGqoxQqO6BLyqrkFO"
     },
     {
       "id": 83,
       "username": "20260239",
-      "password": "MechDemo!26A",
       "name": "何亦远",
       "role": "student",
       "avatar": "",
@@ -5787,6 +6060,14 @@
           {
             "date": "2026-12-23",
             "minutes": 73
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 60
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 41
           }
         ]
       },
@@ -5796,12 +6077,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$ZZ7Lyqjh5gMa.NwyF3oYCuzjvOyLAbFNSY7eehZcYXP4D9xa39qAK"
     },
     {
       "id": 84,
       "username": "20260240",
-      "password": "MechDemo!26A",
       "name": "刘景宁",
       "role": "student",
       "avatar": "",
@@ -5866,6 +6147,10 @@
           {
             "date": "2026-12-23",
             "minutes": 79
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 40
           }
         ]
       },
@@ -5875,12 +6160,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$Kk3CBvhwHZ152fpWsTmCcOxDjSeKSm8O2UENv5fI7IOde/mtIIi7y"
     },
     {
       "id": 85,
       "username": "20260301",
-      "password": "MechDemo!26A",
       "name": "罗子辰",
       "role": "student",
       "avatar": "",
@@ -5947,12 +6232,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$rpLl5Je71qAJFY5eTyhmwO5F0rTw3EaPf1J/pXcXUjPCCcmPSmVni"
     },
     {
       "id": 86,
       "username": "20260302",
-      "password": "MechDemo!26A",
       "name": "郭明宁",
       "role": "student",
       "avatar": "",
@@ -6014,6 +6299,14 @@
           {
             "date": "2026-12-23",
             "minutes": 94
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 76
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 35
           }
         ]
       },
@@ -6023,12 +6316,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$4TxXfNOvx9E3V9TOob2RUOA29hnwMWn7JFrxsVK4k/DB7sGCmqoO2"
     },
     {
       "id": 87,
       "username": "20260303",
-      "password": "MechDemo!26A",
       "name": "张子悦",
       "role": "student",
       "avatar": "",
@@ -6102,12 +6395,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$lOTxkJNW1EnfHtu56k0Q0ekO5iMxIKaOxk6x2iO2xCQoj3bpVJkxG"
     },
     {
       "id": 88,
       "username": "20260304",
-      "password": "MechDemo!26A",
       "name": "何清悦",
       "role": "student",
       "avatar": "",
@@ -6149,6 +6442,14 @@
           {
             "date": "2026-12-23",
             "minutes": 76
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 51
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 52
           }
         ]
       },
@@ -6158,12 +6459,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$bN7Xve.QJHnSVRVHEnGsxuwzpd.5ED6ZaRXtqCSuRGwD95q8UwD3a"
     },
     {
       "id": 89,
       "username": "20260305",
-      "password": "MechDemo!26A",
       "name": "孙以阳",
       "role": "student",
       "avatar": "",
@@ -6234,12 +6535,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$4MB5llHsZcLEmORda8Njfeu.5zeahPaj9D8PHA4AiIfu14qnmZMw6"
     },
     {
       "id": 90,
       "username": "20260306",
-      "password": "MechDemo!26A",
       "name": "朱安铭",
       "role": "student",
       "avatar": "",
@@ -6317,12 +6618,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$ZaRGCxH8fBRrlag5nFIk7.jAKBfsiETOmb946a5RM.WS3e4Ls/hCS"
     },
     {
       "id": 91,
       "username": "20260307",
-      "password": "MechDemo!26A",
       "name": "高子安",
       "role": "student",
       "avatar": "",
@@ -6393,12 +6694,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$1Wono7zjKktivHf9n/Ep4O9eaBA/Wo0KV9c8b8enbl69ncOr.t75W"
     },
     {
       "id": 92,
       "username": "20260308",
-      "password": "MechDemo!26A",
       "name": "梁知桐",
       "role": "student",
       "avatar": "",
@@ -6473,12 +6774,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$XfrfnRMD0MjXEQtjXNB6NuJN4Q.yH//tcCoJ0CiQScRuzybcpJ4wS"
     },
     {
       "id": 93,
       "username": "20260309",
-      "password": "MechDemo!26A",
       "name": "谢若然",
       "role": "student",
       "avatar": "",
@@ -6552,12 +6853,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$o8ito1DSTEdbOJmTi7zfj.pe9FBAMEyBpzeU0zuLkegRjTbVGx5uu"
     },
     {
       "id": 94,
       "username": "20260310",
-      "password": "MechDemo!26A",
       "name": "胡雨妍",
       "role": "student",
       "avatar": "",
@@ -6620,12 +6921,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$3O9pLgR2.iVz4Nz/OhXPkOmgN0oL34jQUBKQjvVC2uEtZ45QDIIZu"
     },
     {
       "id": 95,
       "username": "20260311",
-      "password": "MechDemo!26A",
       "name": "宋子川",
       "role": "student",
       "avatar": "",
@@ -6692,12 +6993,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$AoNI6OqyPXIwVHPKchLzhO/YEmS5ktnF294LGEyueQLsdfH2C.3Hq"
     },
     {
       "id": 96,
       "username": "20260312",
-      "password": "MechDemo!26A",
       "name": "郭亦悦",
       "role": "student",
       "avatar": "",
@@ -6763,12 +7064,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$d/hXx09XhChW4ICNLev/f.BUKPN39RlUeogUxLYJ6KwtWs3hEeSdW"
     },
     {
       "id": 97,
       "username": "20260313",
-      "password": "MechDemo!26A",
       "name": "谢安悦",
       "role": "student",
       "avatar": "",
@@ -6826,6 +7127,10 @@
           {
             "date": "2026-12-23",
             "minutes": 49
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 26
           }
         ]
       },
@@ -6835,12 +7140,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$s1QtD.KoIpYUq1DvyXnwTuzh5ZpPe.noN.R/xhhQo8rjQaRiygAAi"
     },
     {
       "id": 98,
       "username": "20260314",
-      "password": "MechDemo!26A",
       "name": "朱星安",
       "role": "student",
       "avatar": "",
@@ -6890,6 +7195,14 @@
           {
             "date": "2026-12-23",
             "minutes": 26
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 86
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 30
           }
         ]
       },
@@ -6899,12 +7212,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$19SyAa9rDyc2iLjIlNVksOnqEROdRPFlPCbsNIVXJ4JZZC6bN1ysS"
     },
     {
       "id": 99,
       "username": "20260315",
-      "password": "MechDemo!26A",
       "name": "罗嘉睿",
       "role": "student",
       "avatar": "",
@@ -6982,12 +7295,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$edCoEGShg4nP7fjvIEjQPOYN5H7OHNbyDSHj9C/.EiJ0FalarICEm"
     },
     {
       "id": 100,
       "username": "20260316",
-      "password": "MechDemo!26A",
       "name": "梁文轩",
       "role": "student",
       "avatar": "",
@@ -7033,6 +7346,18 @@
           {
             "date": "2026-12-23",
             "minutes": 64
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 67
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 34
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 52
           }
         ]
       },
@@ -7042,12 +7367,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$XFzAosTlzgE.33xa8nZ/L.4/yKib8kY6NVU6DqsYz3H4bDwz1hE.q"
     },
     {
       "id": 101,
       "username": "20260317",
-      "password": "MechDemo!26A",
       "name": "梁景辰",
       "role": "student",
       "avatar": "",
@@ -7118,12 +7443,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$YD0gFM5TNiFToXKyu2J2kOhm9qqOssfBWUYisrnb0BBUAujbNvdy2"
     },
     {
       "id": 102,
       "username": "20260318",
-      "password": "MechDemo!26A",
       "name": "黄亦宁",
       "role": "student",
       "avatar": "",
@@ -7201,12 +7526,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$sePBOqs3mFQ3FwRZLApZaO3dfgTNrH4r1PJFvk.KSRr4VZY34Dile"
     },
     {
       "id": 103,
       "username": "20260319",
-      "password": "MechDemo!26A",
       "name": "马亦睿",
       "role": "student",
       "avatar": "",
@@ -7260,6 +7585,14 @@
           {
             "date": "2026-12-23",
             "minutes": 54
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 88
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 83
           }
         ]
       },
@@ -7269,12 +7602,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$5H4sNv5otEjwbn/FYOFP4eTbZMBL/2Y6JAdukAk9miov.XmbpdO0K"
     },
     {
       "id": 104,
       "username": "20260320",
-      "password": "MechDemo!26A",
       "name": "黄思川",
       "role": "student",
       "avatar": "",
@@ -7336,6 +7669,22 @@
           {
             "date": "2026-12-23",
             "minutes": 60
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 24
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 45
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 39
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 38
           }
         ]
       },
@@ -7345,12 +7694,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$5TD1YH4mq1nbnzaMy8b2.eX0.Sv0Vz9bZv9mSeRYb0H16EMToCrv6"
     },
     {
       "id": 105,
       "username": "20260321",
-      "password": "MechDemo!26A",
       "name": "谢嘉睿",
       "role": "student",
       "avatar": "",
@@ -7420,12 +7769,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$/MZDIfvN8gB07.mZNrUsa.dZt7yAXZ7ZcyGtrkeybQMNFxb/O3ayy"
     },
     {
       "id": 106,
       "username": "20260322",
-      "password": "MechDemo!26A",
       "name": "胡明宁",
       "role": "student",
       "avatar": "",
@@ -7483,6 +7832,18 @@
           {
             "date": "2026-12-23",
             "minutes": 43
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 65
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 39
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 26
           }
         ]
       },
@@ -7492,12 +7853,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$wSFMc1nGnzCHQ2J/.9Pwx.gE2B5uLkNPT.l1YmBwatMzQeATWuuAW"
     },
     {
       "id": 107,
       "username": "20260323",
-      "password": "MechDemo!26A",
       "name": "林景妍",
       "role": "student",
       "avatar": "",
@@ -7564,12 +7925,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$7HvjARPJAx/yuOYwKusIn.5W7zi2RzPB9.bh5reIPfVcNXRbSNDgi"
     },
     {
       "id": 108,
       "username": "20260324",
-      "password": "MechDemo!26A",
       "name": "罗星安",
       "role": "student",
       "avatar": "",
@@ -7634,6 +7995,10 @@
           {
             "date": "2026-12-23",
             "minutes": 53
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 68
           }
         ]
       },
@@ -7643,12 +8008,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$6xlbZFyT1qjGBVII3b.xju9H2Wd/j9MQ//6MG2gXhG7g7bgofea.O"
     },
     {
       "id": 109,
       "username": "20260325",
-      "password": "MechDemo!26A",
       "name": "梁星安",
       "role": "student",
       "avatar": "",
@@ -7699,12 +8064,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$D7qZsKDB6nt/Gv9HL2KBCuMOiMjpTfRU7tQSzwCqWOxpmlXwgtk1u"
     },
     {
       "id": 110,
       "username": "20260326",
-      "password": "MechDemo!26A",
       "name": "高景睿",
       "role": "student",
       "avatar": "",
@@ -7763,12 +8128,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$U6jvWnmOTXrphnDyeEbPL.L6XpUZck/ys2Dx3bJKD5uUt/1GfhVji"
     },
     {
       "id": 111,
       "username": "20260327",
-      "password": "MechDemo!26A",
       "name": "王知然",
       "role": "student",
       "avatar": "",
@@ -7833,6 +8198,26 @@
           {
             "date": "2026-12-23",
             "minutes": 73
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 23
+          },
+          {
+            "date": "2026-12-25",
+            "minutes": 66
+          },
+          {
+            "date": "2026-12-26",
+            "minutes": 65
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 16
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 60
           }
         ]
       },
@@ -7842,12 +8227,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$A6GCI3dl2mKyElqJqjWKuuwup8td1/FFY/hl9hRIjF4rpeXUANZcG"
     },
     {
       "id": 112,
       "username": "20260328",
-      "password": "MechDemo!26A",
       "name": "宋若轩",
       "role": "student",
       "avatar": "",
@@ -7901,6 +8286,10 @@
           {
             "date": "2026-12-23",
             "minutes": 49
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 39
           }
         ]
       },
@@ -7910,12 +8299,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$qUTo3G8/oAL77jLAQOMr3eMzhwWIjm7jv3jacC03yw8hUGrs6fw.G"
     },
     {
       "id": 113,
       "username": "20260329",
-      "password": "MechDemo!26A",
       "name": "高子航",
       "role": "student",
       "avatar": "",
@@ -7974,12 +8363,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$TLAHhA9QQotFHm.n/pALfOKzHwnqxbqLSogB8B189/tI5YSUvFm1u"
     },
     {
       "id": 114,
       "username": "20260330",
-      "password": "MechDemo!26A",
       "name": "王知辰",
       "role": "student",
       "avatar": "",
@@ -8045,12 +8434,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$xqlH9Hgwv3gK7rFiSQC5iOLdLFDl42AepwGZ51AkT3rYsNPQCVYGi"
     },
     {
       "id": 115,
       "username": "20260331",
-      "password": "MechDemo!26A",
       "name": "徐若远",
       "role": "student",
       "avatar": "",
@@ -8104,6 +8493,14 @@
           {
             "date": "2026-12-23",
             "minutes": 39
+          },
+          {
+            "date": "2026-12-27",
+            "minutes": 62
+          },
+          {
+            "date": "2026-12-28",
+            "minutes": 19
           }
         ]
       },
@@ -8113,12 +8510,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$7FbvDdWV7W89hWfIxPqw6.z5pH9XCx05PNOejmoA0aQSL4SYKUMkG"
     },
     {
       "id": 116,
       "username": "20260332",
-      "password": "MechDemo!26A",
       "name": "吴明航",
       "role": "student",
       "avatar": "",
@@ -8185,12 +8582,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$awmvcsfdUpWlLwNgBU5uruorrU0DB.ZdIjbL2V3A2f6kQ5rvKXZ3S"
     },
     {
       "id": 117,
       "username": "20260333",
-      "password": "MechDemo!26A",
       "name": "黄雨阳",
       "role": "student",
       "avatar": "",
@@ -8260,12 +8657,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$7MVXhXir7LOgYfNIhtfqQeoOX621LmL8A47aLtg.lWrDnHcSOORU6"
     },
     {
       "id": 118,
       "username": "20260334",
-      "password": "MechDemo!26A",
       "name": "梁知宁",
       "role": "student",
       "avatar": "",
@@ -8336,12 +8733,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$jxpFhO0VQS0wq9UZ8X1Zw.haN8dsTxlVRfOURoUEBrWBQi3I/v5xy"
     },
     {
       "id": 119,
       "username": "20260335",
-      "password": "MechDemo!26A",
       "name": "罗嘉桐",
       "role": "student",
       "avatar": "",
@@ -8412,12 +8809,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$XiZAq.ZksQD5ZDA.cpXKeemWHYmFGoc3mjKuVjUgrjPZdPOAEESCC"
     },
     {
       "id": 120,
       "username": "20260336",
-      "password": "MechDemo!26A",
       "name": "胡若远",
       "role": "student",
       "avatar": "",
@@ -8482,6 +8879,10 @@
           {
             "date": "2026-12-23",
             "minutes": 68
+          },
+          {
+            "date": "2026-12-24",
+            "minutes": 55
           }
         ]
       },
@@ -8491,12 +8892,12 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$kws4tL3pqULCK9AV3LTkbeAzkJPfPjkuQl58EqfZO/89ANGQ1Dsh6"
     },
     {
       "id": 121,
       "username": "20260337",
-      "password": "MechDemo!26A",
       "name": "王思远",
       "role": "student",
       "avatar": "",
@@ -8551,7 +8952,8 @@
       "unlockedCaseIds": [],
       "inventory": [],
       "chatFreeDate": null,
-      "chatFreeUsed": 0
+      "chatFreeUsed": 0,
+      "password_hash": "$2b$10$3KyTwQPIepphM3YSTZ.R9uW3aLtmcAHQKBkJS5x2OLkDtfXeCBOwC"
     }
   ],
   "cases": [
@@ -8929,7 +9331,7 @@
       ],
       "difficulty": "综合",
       "cover": "/covers/kingfisher.jpg",
-      "views": 146,
+      "views": 147,
       "likes": 27,
       "createdAt": "2026-10-20T02:00:00.000Z"
     },
@@ -9019,9 +9421,9 @@
     },
     {
       "userId": "guest",
-      "title": "找一个西方案例",
-      "createdAt": "2026-12-25T03:52:22.775Z",
-      "updatedAt": "2026-12-25T03:53:26.981Z",
+      "title": "3",
+      "createdAt": "2026-12-25T04:04:04.181Z",
+      "updatedAt": "2026-12-25T07:58:37.466Z",
       "id": 6
     }
   ],
@@ -9256,7 +9658,7 @@
       "content": "请讲一讲「指南车」的机械原理",
       "images": [],
       "refCaseId": null,
-      "createdAt": "2026-12-25T03:52:23.825Z",
+      "createdAt": "2026-12-25T04:04:04.252Z",
       "id": 33
     },
     {
@@ -9265,33 +9667,33 @@
       "content": "结论：这属于「指南车：自动离合的差动轮系定向」。\n所属体系：中国传统机械（汉魏—宋代（燕肃 1027 年、吴德仁 1107 年复原））。\n代表器物：立木人手臂常指南的车。\n专业机理：指南车不是靠磁针，而是靠机械差动：车轮经立轮、小平轮与中心大平轮组成自动离合轮系。直行时小平轮被悬起、不与中心轮啮合；转弯时相应一侧的小平轮下落入齿，把车体转角经齿轮「反向补偿」传给木人，使木人始终指向南方。本质是一个定向的机械负反馈装置。\n通俗理解：想象车转弯时，脚下有机关自动把上面的小人往反方向转同样的角度，两个转动一抵消，小人就永远指着同一个方向。\n关键构件：车轮 → 立轮 → 小平轮（自动离合）→ 中心大平轮 → 木人手臂；传动比按齿数精确配比。\n现代迁移：坦克/装甲车机械指向仪、航向保持与角度补偿机构、差动轮系。\n延伸思考：想一想它把「什么运动」转换成了「什么运动」，以及它靠什么实现省力、自锁或定向，就能抓住本质。",
       "refCaseId": null,
       "refMechId": "ch-3",
-      "createdAt": "2026-12-25T03:52:32.324Z",
+      "createdAt": "2026-12-25T04:04:10.098Z",
       "id": 34
     },
     {
       "conversationId": 6,
       "role": "user",
-      "content": "你是谁",
+      "content": "1",
       "images": [],
       "refCaseId": null,
-      "createdAt": "2026-12-25T03:53:00.076Z",
+      "createdAt": "2026-12-25T07:58:14.549Z",
       "id": 35
     },
     {
       "conversationId": 6,
       "role": "assistant",
-      "content": "你好，我是仿生机械设计 AI 助教「小智」。\n回答会先检索案例库，再组织机理、结构和参数，而不是只给一句比喻。\n当前案例库覆盖：壁虎脚掌的干黏附与可控脱附、蜂巢夹层的高比刚度壁板、鲨鱼盾鳞沟槽的湍流减阻、鸟类骨骼的中空桁架轻量化、蝙蝠调频声呐与双耳定位、荷叶乳突的双尺度自清洁、翠鸟喙形的入水冲击与降噪、蛇的多模态运动与蛇形机器人。\n你可以点下方示例，或直接问工况约束，例如“潮湿表面还能否用干黏附”。",
+      "content": "你好，我是仿生机械设计 AI 助教「小智」。\n回答会先检索案例库，再组织机理、结构和参数，而不是只给一句比喻。\n当前案例库覆盖：壁虎脚掌的干黏附与可控脱附、蜂巢夹层的高比刚度壁板、鲨鱼盾鳞沟槽的湍流减阻、鸟类骨骼的中空桁架轻量化、蝙蝠调频声呐与双耳定位、荷叶乳突的双尺度自清洁、翠鸟喙形的入水冲击与降噪、蛇的多模态运动与蛇形机器人。\n你可以点下方示例，或直接问工况约束，例如“潮湿表面还能否用干黏附”。\n\n这次没有检索到足够明确的案例。把生物原型或工况再写具体一些，也可以问我中国传统机械（榫卯、指南车、水运仪象台…）或西方经典机构（四杆机构、凸轮、齿轮、擒纵机构…）。",
       "refCaseId": null,
-      "createdAt": "2026-12-25T03:53:04.876Z",
+      "createdAt": "2026-12-25T07:58:19.184Z",
       "id": 36
     },
     {
       "conversationId": 6,
       "role": "user",
-      "content": "找一个西方案例",
+      "content": "23",
       "images": [],
       "refCaseId": null,
-      "createdAt": "2026-12-25T03:53:22.309Z",
+      "createdAt": "2026-12-25T07:58:22.466Z",
       "id": 37
     },
     {
@@ -9299,8 +9701,25 @@
       "role": "assistant",
       "content": "你好，我是仿生机械设计 AI 助教「小智」。\n回答会先检索案例库，再组织机理、结构和参数，而不是只给一句比喻。\n当前案例库覆盖：壁虎脚掌的干黏附与可控脱附、蜂巢夹层的高比刚度壁板、鲨鱼盾鳞沟槽的湍流减阻、鸟类骨骼的中空桁架轻量化、蝙蝠调频声呐与双耳定位、荷叶乳突的双尺度自清洁、翠鸟喙形的入水冲击与降噪、蛇的多模态运动与蛇形机器人。\n你可以点下方示例，或直接问工况约束，例如“潮湿表面还能否用干黏附”。\n\n这次没有检索到足够明确的案例。把生物原型或工况再写具体一些，也可以问我中国传统机械（榫卯、指南车、水运仪象台…）或西方经典机构（四杆机构、凸轮、齿轮、擒纵机构…）。",
       "refCaseId": null,
-      "createdAt": "2026-12-25T03:53:26.927Z",
+      "createdAt": "2026-12-25T07:58:27.046Z",
       "id": 38
+    },
+    {
+      "conversationId": 6,
+      "role": "user",
+      "content": "3",
+      "images": [],
+      "refCaseId": null,
+      "createdAt": "2026-12-25T07:58:32.846Z",
+      "id": 39
+    },
+    {
+      "conversationId": 6,
+      "role": "assistant",
+      "content": "你好，我是仿生机械设计 AI 助教「小智」。\n回答会先检索案例库，再组织机理、结构和参数，而不是只给一句比喻。\n当前案例库覆盖：壁虎脚掌的干黏附与可控脱附、蜂巢夹层的高比刚度壁板、鲨鱼盾鳞沟槽的湍流减阻、鸟类骨骼的中空桁架轻量化、蝙蝠调频声呐与双耳定位、荷叶乳突的双尺度自清洁、翠鸟喙形的入水冲击与降噪、蛇的多模态运动与蛇形机器人。\n你可以点下方示例，或直接问工况约束，例如“潮湿表面还能否用干黏附”。\n\n这次没有检索到足够明确的案例。把生物原型或工况再写具体一些，也可以问我中国传统机械（榫卯、指南车、水运仪象台…）或西方经典机构（四杆机构、凸轮、齿轮、擒纵机构…）。",
+      "refCaseId": null,
+      "createdAt": "2026-12-25T07:58:37.432Z",
+      "id": 40
     }
   ],
   "courses": [
@@ -9745,6 +10164,713 @@
       "type": "view",
       "createdAt": "2026-11-15T14:33:06.611Z",
       "id": 47
+    },
+    {
+      "userId": 1,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-25T08:00:58.049Z",
+      "id": 48
+    },
+    {
+      "id": 49,
+      "userId": 39,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-27T01:12:00.000Z"
+    },
+    {
+      "id": 50,
+      "userId": 110,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-26T06:42:00.000Z"
+    },
+    {
+      "id": 51,
+      "userId": 54,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-21T08:51:00.000Z"
+    },
+    {
+      "id": 52,
+      "userId": 62,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-28T03:27:00.000Z"
+    },
+    {
+      "id": 53,
+      "userId": 77,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-28T00:37:00.000Z"
+    },
+    {
+      "id": 54,
+      "userId": 52,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-25T01:13:00.000Z"
+    },
+    {
+      "id": 55,
+      "userId": 56,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-21T07:30:00.000Z"
+    },
+    {
+      "id": 56,
+      "userId": 77,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-27T04:43:00.000Z"
+    },
+    {
+      "id": 57,
+      "userId": 14,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-28T07:41:00.000Z"
+    },
+    {
+      "id": 58,
+      "userId": 32,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-25T09:40:00.000Z"
+    },
+    {
+      "id": 59,
+      "userId": 62,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-24T11:09:00.000Z"
+    },
+    {
+      "id": 60,
+      "userId": 18,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-24T12:11:00.000Z"
+    },
+    {
+      "id": 61,
+      "userId": 52,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-23T00:25:00.000Z"
+    },
+    {
+      "id": 62,
+      "userId": 52,
+      "caseId": 4,
+      "type": "complete",
+      "createdAt": "2026-12-26T00:51:00.000Z"
+    },
+    {
+      "id": 63,
+      "userId": 84,
+      "caseId": 6,
+      "type": "view",
+      "createdAt": "2026-12-28T09:54:00.000Z"
+    },
+    {
+      "id": 64,
+      "userId": 104,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-24T08:40:00.000Z"
+    },
+    {
+      "id": 65,
+      "userId": 97,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-24T11:02:00.000Z"
+    },
+    {
+      "id": 66,
+      "userId": 101,
+      "caseId": 6,
+      "type": "complete",
+      "createdAt": "2026-12-24T10:47:00.000Z"
+    },
+    {
+      "id": 67,
+      "userId": 71,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-21T07:08:00.000Z"
+    },
+    {
+      "id": 68,
+      "userId": 86,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-21T09:24:00.000Z"
+    },
+    {
+      "id": 69,
+      "userId": 73,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-22T09:06:00.000Z"
+    },
+    {
+      "id": 70,
+      "userId": 77,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-23T02:22:00.000Z"
+    },
+    {
+      "id": 71,
+      "userId": 24,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-22T06:59:00.000Z"
+    },
+    {
+      "id": 72,
+      "userId": 54,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-27T01:09:00.000Z"
+    },
+    {
+      "id": 73,
+      "userId": 26,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-27T04:26:00.000Z"
+    },
+    {
+      "id": 74,
+      "userId": 84,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-25T10:18:00.000Z"
+    },
+    {
+      "id": 75,
+      "userId": 35,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-26T05:41:00.000Z"
+    },
+    {
+      "id": 76,
+      "userId": 35,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-24T05:56:00.000Z"
+    },
+    {
+      "id": 77,
+      "userId": 41,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-21T04:03:00.000Z"
+    },
+    {
+      "id": 78,
+      "userId": 29,
+      "caseId": 3,
+      "type": "complete",
+      "createdAt": "2026-12-27T11:02:00.000Z"
+    },
+    {
+      "id": 79,
+      "userId": 66,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-23T07:58:00.000Z"
+    },
+    {
+      "id": 80,
+      "userId": 60,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-22T13:59:00.000Z"
+    },
+    {
+      "id": 81,
+      "userId": 89,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-28T05:37:00.000Z"
+    },
+    {
+      "id": 82,
+      "userId": 56,
+      "caseId": 7,
+      "type": "complete",
+      "createdAt": "2026-12-23T11:17:00.000Z"
+    },
+    {
+      "id": 83,
+      "userId": 71,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-22T07:57:00.000Z"
+    },
+    {
+      "id": 84,
+      "userId": 101,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-24T10:51:00.000Z"
+    },
+    {
+      "id": 85,
+      "userId": 95,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-25T08:12:00.000Z"
+    },
+    {
+      "id": 86,
+      "userId": 52,
+      "caseId": 2,
+      "type": "complete",
+      "createdAt": "2026-12-21T08:26:00.000Z"
+    },
+    {
+      "id": 87,
+      "userId": 18,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-26T07:41:00.000Z"
+    },
+    {
+      "id": 88,
+      "userId": 66,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-26T12:15:00.000Z"
+    },
+    {
+      "id": 89,
+      "userId": 104,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-26T03:17:00.000Z"
+    },
+    {
+      "id": 90,
+      "userId": 103,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-23T05:16:00.000Z"
+    },
+    {
+      "id": 91,
+      "userId": 89,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-28T13:34:00.000Z"
+    },
+    {
+      "id": 92,
+      "userId": 101,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-28T00:59:00.000Z"
+    },
+    {
+      "id": 93,
+      "userId": 63,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-26T03:54:00.000Z"
+    },
+    {
+      "id": 94,
+      "userId": 84,
+      "caseId": 3,
+      "type": "complete",
+      "createdAt": "2026-12-25T10:35:00.000Z"
+    },
+    {
+      "id": 95,
+      "userId": 103,
+      "caseId": 1,
+      "type": "complete",
+      "createdAt": "2026-12-22T11:55:00.000Z"
+    },
+    {
+      "id": 96,
+      "userId": 19,
+      "caseId": 6,
+      "type": "view",
+      "createdAt": "2026-12-22T13:25:00.000Z"
+    },
+    {
+      "id": 97,
+      "userId": 114,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-23T08:09:00.000Z"
+    },
+    {
+      "id": 98,
+      "userId": 80,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-21T03:19:00.000Z"
+    },
+    {
+      "id": 99,
+      "userId": 71,
+      "caseId": 6,
+      "type": "view",
+      "createdAt": "2026-12-24T02:46:00.000Z"
+    },
+    {
+      "id": 100,
+      "userId": 62,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-27T06:10:00.000Z"
+    },
+    {
+      "id": 101,
+      "userId": 91,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-23T04:30:00.000Z"
+    },
+    {
+      "id": 102,
+      "userId": 23,
+      "caseId": 6,
+      "type": "view",
+      "createdAt": "2026-12-22T04:58:00.000Z"
+    },
+    {
+      "id": 103,
+      "userId": 114,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-27T11:38:00.000Z"
+    },
+    {
+      "id": 104,
+      "userId": 71,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-28T10:02:00.000Z"
+    },
+    {
+      "id": 105,
+      "userId": 97,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-21T01:05:00.000Z"
+    },
+    {
+      "id": 106,
+      "userId": 17,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-24T08:59:00.000Z"
+    },
+    {
+      "id": 107,
+      "userId": 112,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-28T10:02:00.000Z"
+    },
+    {
+      "id": 108,
+      "userId": 71,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-21T05:03:00.000Z"
+    },
+    {
+      "id": 109,
+      "userId": 41,
+      "caseId": 5,
+      "type": "complete",
+      "createdAt": "2026-12-27T01:11:00.000Z"
+    },
+    {
+      "id": 110,
+      "userId": 18,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-23T04:49:00.000Z"
+    },
+    {
+      "id": 111,
+      "userId": 24,
+      "caseId": 5,
+      "type": "complete",
+      "createdAt": "2026-12-28T13:14:00.000Z"
+    },
+    {
+      "id": 112,
+      "userId": 66,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-25T01:43:00.000Z"
+    },
+    {
+      "id": 113,
+      "userId": 116,
+      "caseId": 8,
+      "type": "complete",
+      "createdAt": "2026-12-26T09:35:00.000Z"
+    },
+    {
+      "id": 114,
+      "userId": 18,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-25T12:42:00.000Z"
+    },
+    {
+      "id": 115,
+      "userId": 58,
+      "caseId": 8,
+      "type": "complete",
+      "createdAt": "2026-12-22T13:46:00.000Z"
+    },
+    {
+      "id": 116,
+      "userId": 114,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-25T11:34:00.000Z"
+    },
+    {
+      "id": 117,
+      "userId": 73,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-25T01:41:00.000Z"
+    },
+    {
+      "id": 118,
+      "userId": 14,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-24T03:38:00.000Z"
+    },
+    {
+      "id": 119,
+      "userId": 17,
+      "caseId": 7,
+      "type": "complete",
+      "createdAt": "2026-12-25T06:20:00.000Z"
+    },
+    {
+      "id": 120,
+      "userId": 110,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-23T02:02:00.000Z"
+    },
+    {
+      "id": 121,
+      "userId": 29,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-22T12:40:00.000Z"
+    },
+    {
+      "id": 122,
+      "userId": 107,
+      "caseId": 3,
+      "type": "complete",
+      "createdAt": "2026-12-23T09:07:00.000Z"
+    },
+    {
+      "id": 123,
+      "userId": 112,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-25T08:42:00.000Z"
+    },
+    {
+      "id": 124,
+      "userId": 33,
+      "caseId": 5,
+      "type": "complete",
+      "createdAt": "2026-12-27T07:42:00.000Z"
+    },
+    {
+      "id": 125,
+      "userId": 80,
+      "caseId": 2,
+      "type": "complete",
+      "createdAt": "2026-12-21T07:41:00.000Z"
+    },
+    {
+      "id": 126,
+      "userId": 80,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-28T03:51:00.000Z"
+    },
+    {
+      "id": 127,
+      "userId": 101,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-23T06:19:00.000Z"
+    },
+    {
+      "id": 128,
+      "userId": 107,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-25T09:56:00.000Z"
+    },
+    {
+      "id": 129,
+      "userId": 14,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-26T12:37:00.000Z"
+    },
+    {
+      "id": 130,
+      "userId": 32,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-27T10:44:00.000Z"
+    },
+    {
+      "id": 131,
+      "userId": 89,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-27T09:24:00.000Z"
+    },
+    {
+      "id": 132,
+      "userId": 101,
+      "caseId": 4,
+      "type": "complete",
+      "createdAt": "2026-12-28T05:14:00.000Z"
+    },
+    {
+      "id": 133,
+      "userId": 46,
+      "caseId": 4,
+      "type": "view",
+      "createdAt": "2026-12-24T04:38:00.000Z"
+    },
+    {
+      "id": 134,
+      "userId": 107,
+      "caseId": 8,
+      "type": "complete",
+      "createdAt": "2026-12-23T12:36:00.000Z"
+    },
+    {
+      "id": 135,
+      "userId": 56,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-25T01:40:00.000Z"
+    },
+    {
+      "id": 136,
+      "userId": 38,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-26T11:27:00.000Z"
+    },
+    {
+      "id": 137,
+      "userId": 23,
+      "caseId": 1,
+      "type": "view",
+      "createdAt": "2026-12-21T13:46:00.000Z"
+    },
+    {
+      "id": 138,
+      "userId": 41,
+      "caseId": 7,
+      "type": "view",
+      "createdAt": "2026-12-22T05:28:00.000Z"
+    },
+    {
+      "id": 139,
+      "userId": 19,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-26T05:41:00.000Z"
+    },
+    {
+      "id": 140,
+      "userId": 63,
+      "caseId": 3,
+      "type": "view",
+      "createdAt": "2026-12-26T13:12:00.000Z"
+    },
+    {
+      "id": 141,
+      "userId": 46,
+      "caseId": 2,
+      "type": "view",
+      "createdAt": "2026-12-22T03:54:00.000Z"
+    },
+    {
+      "id": 142,
+      "userId": 18,
+      "caseId": 6,
+      "type": "view",
+      "createdAt": "2026-12-24T04:08:00.000Z"
+    },
+    {
+      "id": 143,
+      "userId": 86,
+      "caseId": 3,
+      "type": "complete",
+      "createdAt": "2026-12-22T13:29:00.000Z"
+    },
+    {
+      "id": 144,
+      "userId": 66,
+      "caseId": 8,
+      "type": "view",
+      "createdAt": "2026-12-21T10:48:00.000Z"
+    },
+    {
+      "id": 145,
+      "userId": 95,
+      "caseId": 2,
+      "type": "complete",
+      "createdAt": "2026-12-21T08:37:00.000Z"
+    },
+    {
+      "id": 146,
+      "userId": 17,
+      "caseId": 6,
+      "type": "view",
+      "createdAt": "2026-12-22T02:23:00.000Z"
+    },
+    {
+      "id": 147,
+      "userId": 45,
+      "caseId": 5,
+      "type": "view",
+      "createdAt": "2026-12-26T05:39:00.000Z"
+    },
+    {
+      "id": 148,
+      "userId": 14,
+      "caseId": 7,
+      "type": "complete",
+      "createdAt": "2026-12-27T09:35:00.000Z"
     }
   ],
   "videos": [

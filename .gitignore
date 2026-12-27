@@ -14,3 +14,6 @@ scripts/footage/
 .cursorrules
 .rules
 *.rules
+
+# Windows 资源管理器元数据
+desktop.ini

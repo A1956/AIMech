@@ -10,6 +10,7 @@ export const stripUser = (user) => ({
     studyLog: [...(user.progress?.studyLog || [])],
   },
   points: Number(user.points || 0),
+  levelExp: Number(user.levelExp ?? user.points ?? 0),
   lastClaimDate: user.lastClaimDate || null,
   chatQuota: Number(user.chatQuota || 0),
   unlockedCaseIds: [...(user.unlockedCaseIds || [])],

@@ -6,17 +6,16 @@ import { fetchUsers } from '@/api/user'
 import { fetchFavorites } from '@/api/favorite'
 import { useUserStore } from '@/stores/user'
 import { useFavoriteStore } from '@/stores/favorite'
-import { peerName } from '@/utils/format'
 
 export const useAuth = () => {
   const router = useRouter()
   const userStore = useUserStore()
   const favoriteStore = useFavoriteStore()
 
-  const login = async ({ username, password, role }) => {
+  const login = async ({ username, password, role, captchaId, captchaAnswer }) => {
     let found
     try {
-      const { data } = await http.post('/auth/login', { username, password }, { silent: true })
+      const { data } = await http.post('/auth/login', { username, password, captchaId, captchaAnswer }, { silent: true })
       found = data
     } catch (err) {
       if (err?.response?.status === 404) {
@@ -38,10 +37,25 @@ export const useAuth = () => {
       const favorites = await fetchFavorites(found.id, { silent: true })
       favoriteStore.hydrate(favorites)
     } catch (err) {
-      ElMessage.warning(err.userMessage || '收藏夹暂时没有同步，已保留本地记录')
+      ElMessage.warning('收藏未同步')
     }
-    ElMessage.success(`欢迎回来，${found.role === 'student' ? peerName(found.name) : found.name}`)
+    ElMessage.success('登录成功')
     return found
+  }
+
+  const register = async ({ username, password, role, inviteCode, captchaId, captchaAnswer }) => {
+    let data
+    try {
+      const res = await http.post('/auth/register', { username, password, role, inviteCode, captchaId, captchaAnswer }, { silent: true })
+      data = res.data
+    } catch (err) {
+      throw new Error(err?.response?.data?.message || '注册失败')
+    }
+    if (!data) throw new Error('注册失败')
+    favoriteStore.reset()
+    userStore.setSession(data)
+    ElMessage.success('注册成功')
+    return data
   }
 
   const guestLogin = () => {
@@ -66,6 +80,7 @@ export const useAuth = () => {
 
   return {
     login,
+    register,
     guestLogin,
     logout,
     token: computed(() => userStore.token),

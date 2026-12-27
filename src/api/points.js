@@ -10,6 +10,8 @@ import {
 } from '@/types/points'
 
 const nextLogId = () => Date.now() + Math.floor(Math.random() * 1000)
+/** 等级经验（累计获得积分）；旧用户没有该字段时以当前积分作为起点 */
+const expOf = (user) => Number(user?.levelExp ?? user?.points ?? 0)
 const nextOrderId = (prefix = 'order') =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 const inFlightOrders = new Set()
@@ -103,6 +105,8 @@ const applyOrderToUser = async (order, user) => {
 
   const patch = {
     points: points + pointsDelta,
+    // 经验只随「获得积分」增加；兑换 / 消耗不影响等级
+    levelExp: expOf(user) + Math.max(0, pointsDelta),
     chatQuota: Number(user.chatQuota || 0) + Number(order.chatQuotaDelta || 0),
     processedPointOrderIds: [...processedOrderIds, String(order.id)].slice(-100),
   }
@@ -242,6 +246,7 @@ export const syncPointsProfile = async (userId) => {
   const user = await fetchUser(userId)
   return {
     points: Number(user.points || 0),
+    levelExp: expOf(user),
     lastClaimDate: user.lastClaimDate || null,
     chatQuota: Number(user.chatQuota || 0),
     unlockedCaseIds: [...(user.unlockedCaseIds || [])],
@@ -286,6 +291,7 @@ export const claimDailyPoints = async (userId) => {
   const amount = POINTS_RULES.dailyClaim
   const next = {
     points: Number(user.points || 0) + amount,
+    levelExp: expOf(user) + amount,
     lastClaimDate: today,
   }
   const updated = await patchUser(userId, next)
@@ -300,6 +306,7 @@ export const earnPoints = async (userId, { amount, reason }) => {
   if (add <= 0) return user
   const updated = await patchUser(userId, {
     points: Number(user.points || 0) + add,
+    levelExp: expOf(user) + add,
   })
   await writeLog({ userId, type: 'earn', amount: add, reason })
   return updated

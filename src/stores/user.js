@@ -10,7 +10,7 @@ export const useUserStore = defineStore(
   () => {
     const token = ref('')
     const profile = ref(null)
-    /** 游客已使用的提问次数（持久化，刷新不重置） */
+    /** 游客已使用的提问次数（本地持久化，切换会话或刷新不重置） */
     const guestQuotaUsed = ref(0)
     const isTeacher = computed(() => profile.value?.role === 'teacher')
     const isGuest = computed(() => profile.value?.isGuest === true)
@@ -26,7 +26,7 @@ export const useUserStore = defineStore(
       profile.value = stripUser(user)
     }
 
-    /** 建立游客会话：学生视角但标记为游客，附带 3 次提问额度 */
+    /** 建立游客会话：学生视角但标记为游客，保留本地已使用的体验次数 */
     const setGuestSession = () => {
       profile.value = {
         id: 'guest',
@@ -36,6 +36,7 @@ export const useUserStore = defineStore(
         avatar: '',
         progress: { completedCourseIds: [], studyLog: [] },
         points: 0,
+        levelExp: 0,
         lastClaimDate: null,
         chatQuota: 0,
         unlockedCaseIds: [],
@@ -46,7 +47,6 @@ export const useUserStore = defineStore(
         isGuest: true,
       }
       token.value = `guest.${Date.now()}`
-      guestQuotaUsed.value = 0
     }
 
     /** 游客提问：成功一次扣减一次，返回剩余次数 */
@@ -67,6 +67,9 @@ export const useUserStore = defineStore(
       profile.value = {
         ...profile.value,
         points: Number(partial.points ?? profile.value.points ?? 0),
+        levelExp: Number(
+          partial.levelExp ?? profile.value.levelExp ?? partial.points ?? profile.value.points ?? 0,
+        ),
         lastClaimDate: partial.lastClaimDate ?? profile.value.lastClaimDate ?? null,
         chatQuota: Number(partial.chatQuota ?? profile.value.chatQuota ?? 0),
         unlockedCaseIds: [...(partial.unlockedCaseIds ?? profile.value.unlockedCaseIds ?? [])],
@@ -81,7 +84,6 @@ export const useUserStore = defineStore(
     const clear = () => {
       token.value = ''
       profile.value = null
-      guestQuotaUsed.value = 0
     }
 
     return {

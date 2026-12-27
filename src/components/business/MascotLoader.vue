@@ -38,6 +38,8 @@ const MAX_LOOK_ROT = 5 // 视线跟随最大旋转（deg）
 
 const IDLE_ANIMS = ['wiggle', 'bounce', 'tilt', 'blink']
 
+const HIDDEN_KEY = 'bio-mascot-hidden'
+
 const size = ref(84)
 const pos = ref({ x: 0, y: 0 })
 const pose = ref(POSE_IDLE)
@@ -47,6 +49,7 @@ const dragging = ref(false)
 const phase = ref('loading') // loading | fading | done
 const dialogVisible = ref(false)
 const initialized = ref(false)
+const hidden = ref(false)
 const reduceMotion = ref(false)
 
 const overlayHidden = computed(() => phase.value === 'done')
@@ -108,8 +111,10 @@ const clampIntoView = () => {
 }
 
 const setDefaultPos = () => {
-  pos.value.x = window.innerWidth - size.value - 24
-  pos.value.y = window.innerHeight - size.value - 24
+  // 默认停靠：右侧边缘、约 1/3 视口高度，避开右下角发送按钮与中部主题按钮
+  pos.value.x = window.innerWidth - size.value - 20
+  pos.value.y = Math.round(window.innerHeight / 3 - size.value / 2)
+  clampIntoView()
 }
 
 // 定位：直接写 transform，不通过响应式逐帧驱动
@@ -257,7 +262,7 @@ const onGlobalPointerMove = (e) => {
   lastPointer.y = e.clientY
   lastPointer.active = true
   lookLastMove = performance.now()
-  if (pose.value === POSE_IDLE && !dragging.value && phase.value === 'done') {
+  if (!hidden.value && pose.value === POSE_IDLE && !dragging.value && phase.value === 'done') {
     ensureLookLoop()
   }
 }
@@ -311,6 +316,25 @@ const playSit = () => {
   }, SIT_MS)
 }
 
+/* ============ 隐藏 / 唤醒 ============ */
+const hideMascot = () => {
+  hidden.value = true
+  dialogVisible.value = false
+  cancelIdle()
+  cancelSit()
+  resetLook()
+  try { localStorage.setItem(HIDDEN_KEY, '1') } catch { /* ignore */ }
+}
+
+const wakeMascot = async () => {
+  hidden.value = false
+  try { localStorage.setItem(HIDDEN_KEY, '0') } catch { /* ignore */ }
+  await nextTick()
+  renderPos()
+  scheduleIdle()
+  ensureLookLoop()
+}
+
 /* ============ 其他 ============ */
 const onKeydown = (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
@@ -334,6 +358,7 @@ const onResize = () => {
 
 onMounted(async () => {
   reduceMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  try { hidden.value = localStorage.getItem(HIDDEN_KEY) === '1' } catch { hidden.value = false }
   updateSize()
   setDefaultPos()
   initialized.value = true
@@ -355,8 +380,10 @@ onMounted(async () => {
   setTimeout(() => {
     phase.value = 'done'
     renderPos()
-    scheduleIdle()
-    ensureLookLoop()
+    if (!hidden.value) {
+      scheduleIdle()
+      ensureLookLoop()
+    }
   }, FADE_MS)
 
   window.addEventListener('pointermove', onGlobalPointerMove, { passive: true })
@@ -393,29 +420,57 @@ onBeforeUnmount(() => {
     </div>
   </transition>
 
-  <!-- 常驻可拖拽浮标：bubble 定位 → stage 视线跟随 → anim 姿态/待机动画 -->
-  <button
-    v-if="initialized"
-    ref="bubbleEl"
-    type="button"
-    class="mascot-bubble"
-    :class="{ 'is-dragging': dragging }"
-    :style="{ width: size + 'px', height: size + 'px' }"
-    role="button"
-    aria-label="AI 伴学小智，点击打开帮助"
-    tabindex="0"
-    @pointerdown="onPointerDown"
-    @keydown="onKeydown"
-  >
-    <div ref="stageEl" class="mascot-stage">
-      <div class="mascot-anim" :class="animClass" :key="animKey">
-        <!-- frame A：翅膀平展（始终显示为底图） -->
-        <img :src="poseFrames.a" alt="" class="mascot-img mascot-img--a" draggable="false" />
-        <!-- frame B：翅膀上扬（交叉淡入实现扇翅） -->
-        <img v-if="flapping" :src="poseFrames.b" alt="" class="mascot-img mascot-img--b" draggable="false" />
-      </div>
+  <!-- 常驻可拖拽浮标（外层定位 / 内层按钮 + 隐藏按钮） -->
+  <transition name="mascot-fade">
+    <div
+      v-if="initialized && !hidden"
+      ref="bubbleEl"
+      class="mascot-wrap"
+      :class="{ 'is-dragging': dragging }"
+      :style="{ width: size + 'px', height: size + 'px' }"
+    >
+      <button
+        type="button"
+        class="mascot-bubble"
+        role="button"
+        aria-label="AI 伴学小智，点击打开帮助"
+        @pointerdown="onPointerDown"
+        @keydown="onKeydown"
+      >
+        <div ref="stageEl" class="mascot-stage">
+          <div class="mascot-anim" :class="animClass" :key="animKey">
+            <!-- frame A：翅膀平展（始终显示为底图） -->
+            <img :src="poseFrames.a" alt="" class="mascot-img mascot-img--a" draggable="false" />
+            <!-- frame B：翅膀上扬（交叉淡入实现扇翅） -->
+            <img v-if="flapping" :src="poseFrames.b" alt="" class="mascot-img mascot-img--b" draggable="false" />
+          </div>
+        </div>
+      </button>
+      <button
+        type="button"
+        class="mascot-hide"
+        title="隐藏小飞龙"
+        aria-label="隐藏小飞龙"
+        @click.stop="hideMascot"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
     </div>
-  </button>
+  </transition>
+
+  <!-- 隐藏后的唤醒标签：贴右边缘、约 1/3 高度 -->
+  <transition name="mascot-fade">
+    <button
+      v-if="initialized && hidden"
+      type="button"
+      class="mascot-wake"
+      aria-label="唤醒小飞龙"
+      @click="wakeMascot"
+    >
+      <img :src="SRC.idle.a" alt="" class="mascot-wake__img" draggable="false" />
+      <span class="mascot-wake__text">唤醒小飞龙</span>
+    </button>
+  </transition>
 
   <!-- 点击弹窗 -->
   <el-dialog
@@ -496,32 +551,121 @@ onBeforeUnmount(() => {
 .mascot-dots i:nth-child(2) { animation-delay: 0.2s; }
 .mascot-dots i:nth-child(3) { animation-delay: 0.4s; }
 
-/* ===== 浮标：仅吉祥物本体，完全透明，无任何边框 / 底色 / 背景层 ===== */
-.mascot-bubble {
+/* ===== 浮标：外层定位（右侧 1/3 高），内层仅吉祥物本体，透明无边框 ===== */
+.mascot-wrap {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 1990;
+  transition: transform 220ms var(--bio-ease, ease);
+  will-change: transform;
+  touch-action: none;
+}
+.mascot-wrap.is-dragging {
+  transition: none;
+}
+.mascot-bubble {
+  width: 100%;
+  height: 100%;
   border: none;
   padding: 0;
   border-radius: 0;
   background: transparent;
   cursor: grab;
-  transition: transform 220ms var(--bio-ease, ease);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   outline: none;
-  will-change: transform;
 }
-.mascot-bubble.is-dragging {
+.mascot-wrap.is-dragging .mascot-bubble {
   cursor: grabbing;
-  transition: none;
 }
 .mascot-bubble:focus-visible {
   outline: 3px solid var(--bio-accent-soft-strong, rgba(217, 119, 6, 0.18));
   outline-offset: 3px;
   border-radius: 24px;
+}
+.mascot-hide {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--bio-line) 80%, transparent);
+  border-radius: 999px;
+  background: var(--bio-panel, #fff);
+  color: var(--bio-mist, #5e7388);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 160ms ease, transform 160ms ease, color 160ms ease, border-color 160ms ease;
+  box-shadow: 0 2px 8px rgba(20, 40, 52, 0.14);
+}
+.mascot-wrap:hover .mascot-hide,
+.mascot-wrap:focus-within .mascot-hide,
+.mascot-hide:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.mascot-hide:hover {
+  color: var(--bio-teal, #0e7c86);
+  border-color: color-mix(in srgb, var(--bio-teal) 45%, transparent);
+}
+@media (hover: none) {
+  .mascot-hide {
+    opacity: 0.85;
+    transform: none;
+  }
+}
+/* 隐藏后的唤醒贴边标签 */
+.mascot-wake {
+  position: fixed;
+  right: 0;
+  top: 33.33vh;
+  transform: translateY(-50%);
+  z-index: 1990;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.3rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--bio-line) 90%, transparent);
+  border-right: none;
+  border-radius: 0.75rem 0 0 0.75rem;
+  background: color-mix(in srgb, var(--bio-panel) 92%, transparent);
+  color: var(--bio-mist, #5e7388);
+  cursor: pointer;
+  box-shadow: -4px 6px 16px rgba(20, 40, 52, 0.12);
+  transition: transform 180ms ease, color 180ms ease, padding 180ms ease;
+}
+.mascot-wake:hover {
+  color: var(--bio-teal, #0e7c86);
+  padding-right: 0.45rem;
+}
+.mascot-wake:focus-visible {
+  outline: 2px solid var(--bio-teal, #0e7c86);
+  outline-offset: 2px;
+}
+.mascot-wake__img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.mascot-wake__text {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  user-select: none;
 }
 
 /* stage：视线跟随（JS 直接写 transform）；hover 给一点悬浮反馈 */

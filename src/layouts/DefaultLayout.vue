@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Coin, Fold, Expand, Moon, Sunny } from '@element-plus/icons-vue'
+import { ArrowRight, Coin, Expand, Fold, Moon, MoreFilled, Sunny, User } from '@element-plus/icons-vue'
 import BrandLogo from '@/components/common/BrandLogo.vue'
 import SmartIcon from '@/components/common/SmartIcon.vue'
 import ThemeFab from '@/components/common/ThemeFab.vue'
@@ -10,7 +10,7 @@ import { useAuth } from '@/composables/useAuth'
 import { usePermission } from '@/composables/usePermission'
 import { usePoints } from '@/composables/usePoints'
 import { useTheme } from '@/composables/useTheme'
-import { NAV_LABELS, PRODUCT_NAME, PRODUCT_TAGLINE } from '@/types/labels'
+import { NAV_LABELS, PRODUCT_NAME } from '@/types/labels'
 import { peerName } from '@/utils/format'
 
 const SIDEBAR_KEY = 'bio-sidebar'
@@ -19,7 +19,7 @@ const router = useRouter()
 const { profile, logout, isGuest } = useAuth()
 const { isTeacher, isStudent } = usePermission()
 const { isDark, toggleTheme } = useTheme()
-const { levelLabel, points, refreshPoints } = usePoints()
+const { levelInfo, levelLabel, points, refreshPoints } = usePoints()
 
 const drawer = ref(false)
 const userCollapsed = ref(localStorage.getItem(SIDEBAR_KEY) === '1')
@@ -106,15 +106,74 @@ watch(
   },
 )
 
+/** 导航溢出折叠：放不下时收进「⋯」下拉 */
+const NAV_GAP = 5.6
+const navWrapEl = ref(null)
+const navMeasureEl = ref(null)
+const visibleCount = ref(99)
+const visibleNavItems = computed(() => navItems.value.slice(0, visibleCount.value))
+const overflowNavItems = computed(() => navItems.value.slice(visibleCount.value))
+let navRaf = 0
+let navRO = null
+
+const updateVisibleNavCount = () => {
+  const wrap = navWrapEl.value
+  const measure = navMeasureEl.value
+  if (!wrap || !measure) return
+  const avail = wrap.clientWidth
+  if (avail <= 0) return
+  const widths = Array.from(measure.querySelectorAll('[data-nav-item]'), (el) => el.getBoundingClientRect().width)
+  const moreEl = measure.querySelector('[data-nav-more]')
+  const moreW = moreEl ? moreEl.getBoundingClientRect().width : 28
+  const n = widths.length
+  let used = 0
+  let count = 0
+  for (let i = 0; i < n; i++) {
+    const next = used + (count ? NAV_GAP : 0) + widths[i]
+    const reserve = i < n - 1 ? NAV_GAP + moreW : 0
+    if (next + reserve <= avail + 0.5) {
+      used = next
+      count++
+    } else {
+      break
+    }
+  }
+  visibleCount.value = count
+}
+
+const scheduleNavMeasure = () => {
+  cancelAnimationFrame(navRaf)
+  navRaf = requestAnimationFrame(updateVisibleNavCount)
+}
+
+watch(navWrapEl, (el, prev) => {
+  if (prev && navRO) navRO.unobserve(prev)
+  if (el && typeof ResizeObserver !== 'undefined') {
+    navRO = navRO || new ResizeObserver(scheduleNavMeasure)
+    navRO.observe(el)
+  }
+  if (el) nextTick(scheduleNavMeasure)
+})
+watch([isStudent, navItems], () => nextTick(scheduleNavMeasure))
+
 onMounted(() => {
   if (isStudent.value && !isGuest.value) refreshPoints()
+  window.addEventListener('resize', scheduleNavMeasure)
+  document.fonts?.ready?.then(scheduleNavMeasure).catch(() => {})
 })
+
+onUnmounted(() => {
+  window.removeEventListener('resize', scheduleNavMeasure)
+  if (navRO) navRO.disconnect()
+  cancelAnimationFrame(navRaf)
+})
+
 </script>
 
 <template>
   <div class="flex min-h-screen flex-col text-paper" :class="{ 'student-shell': isStudent }">
     <!-- 教师：原顶栏；学生：顶栏含水平导航 + 积分 -->
-    <header class="sticky top-0 z-30 border-b border-[color:var(--bio-line)] bg-panel/95 backdrop-blur">
+    <header class="app-header sticky top-0 z-30 border-b border-[color:var(--bio-line)]">
       <div
         class="mx-auto flex max-w-[1440px] items-center gap-3 px-3 md:px-5"
         :class="isStudent ? 'h-14' : 'h-14 justify-between'"
@@ -142,41 +201,77 @@ onMounted(() => {
           <BrandLogo size="xl" />
           <div class="min-w-0 leading-none">
             <p class="m-0 truncate text-sm font-semibold leading-[1.15] tracking-wide md:text-[0.95rem]">{{ PRODUCT_NAME }}</p>
-            <p class="m-0 mt-0.5 hidden truncate text-xs leading-none text-mist sm:block">{{ PRODUCT_TAGLINE }}</p>
           </div>
         </div>
 
-        <!-- 学生桌面：水平导航（溢出横向滚动） -->
+        <!-- 学生桌面导航：放得下的直接展示，放不下的收进「⋯」下拉 -->
         <nav
-          v-if="isStudent && !isGuest"
+          v-if="isStudent"
+          ref="navWrapEl"
           class="student-top-nav ml-2 hidden min-w-0 flex-1 items-center lg:flex"
           aria-label="学生导航"
         >
           <router-link
-            v-for="item in navItems"
+            v-for="item in visibleNavItems"
             :key="item.to"
             :to="item.to"
             class="student-nav-item"
             :class="{ active: isNavActive(item.to) }"
           >
-            <SmartIcon :name="item.icon" :size="20" />
+            <SmartIcon :name="item.icon" :size="18" />
             <span>{{ item.label }}</span>
           </router-link>
+
+          <el-dropdown
+            v-if="overflowNavItems.length"
+            trigger="click"
+            placement="bottom-end"
+            popper-class="nav-more-popper"
+            @command="go"
+          >
+            <button
+              type="button"
+              class="nav-more"
+              :class="{ 'is-active': overflowNavItems.some((i) => isNavActive(i.to)) }"
+              :aria-label="`更多功能，还有 ${overflowNavItems.length} 项`"
+              :title="`更多功能（${overflowNavItems.length}）`"
+            >
+              <el-icon :size="18"><MoreFilled /></el-icon>
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="item in overflowNavItems"
+                  :key="`more-${item.to}`"
+                  :command="item.to"
+                  class="nav-more-item"
+                  :class="{ 'is-current': isNavActive(item.to) }"
+                >
+                  <SmartIcon :name="item.icon" :size="16" />
+                  <span>{{ item.label }}</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </nav>
 
         <div
           v-if="isStudent"
-          class="hidden shrink-0 border-l border-[color:var(--bio-line)] pl-2 lg:block xl:pl-3"
+          class="hidden shrink-0 lg:block"
         >
           <router-link
             to="/learn/rewards"
-            class="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-mist transition-colors hover:bg-teal/10 hover:text-teal xl:gap-2 xl:px-3"
-            :class="{ 'bg-teal/10 text-teal': route.path.startsWith('/learn/rewards') }"
-            :aria-label="`${NAV_LABELS.rewards}，当前${points}积分`"
+            class="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-medium text-paper transition-colors hover:bg-accent/10 hover:text-accent xl:gap-2 xl:px-3"
+            :class="{ 'bg-accent/10 text-accent': route.path.startsWith('/learn/rewards') }"
+            :title="`${NAV_LABELS.rewards}可购买AI服务`"
+            :aria-label="isGuest ? `${NAV_LABELS.rewards}，登录后可兑换` : `${NAV_LABELS.rewards}，当前${points}积分`"
           >
-            <el-icon :size="18"><Coin /></el-icon>
+            <span class="nav-coin" aria-hidden="true"><el-icon :size="16"><Coin /></el-icon></span>
             <span>{{ NAV_LABELS.rewards }}</span>
-            <span class="hidden rounded-full bg-teal/10 px-2 py-0.5 text-xs font-semibold text-teal 2xl:inline-flex">
+            <span
+              v-if="!isGuest"
+              class="hidden rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent 2xl:inline-flex"
+            >
               {{ points }}
             </span>
           </router-link>
@@ -186,40 +281,82 @@ onMounted(() => {
           <!-- 学生：等级 | 头像 | 姓名；点击头像可打开商城 / 智慧档案 -->
           <template v-if="isStudent">
             <template v-if="isGuest">
-              <button
-                type="button"
-                class="header-avatar-btn flex shrink-0 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-teal/40"
-                aria-label="登录"
-                @click="logout()"
-              >
-                <UserAvatar :avatar="null" :name="'游客'" :student="true" :size="40" />
-                <span class="hidden text-[0.9375rem] font-medium sm:inline">游客</span>
-                <span class="inline-flex rounded-md bg-teal/15 px-1.5 py-0.5 text-[10px] font-medium text-teal">
-                  体验中
-                </span>
-              </button>
+              <div class="flex items-center gap-2 sm:gap-2.5">
+                <UserAvatar :avatar="null" :name="'游客'" :student="true" :size="32" />
+                <span class="inline text-sm font-medium">游客</span>
+                <button
+                  type="button"
+                  class="nav-login-btn"
+                  @click="logout()"
+                >
+                  登录
+                </button>
+              </div>
             </template>
-            <el-dropdown v-else trigger="click" placement="bottom-end" @command="onAvatarCommand">
+            <el-dropdown
+              v-else
+              trigger="click"
+              placement="bottom-end"
+              popper-class="avatar-menu-popper"
+              @command="onAvatarCommand"
+            >
               <button
                 type="button"
-                class="header-avatar-btn flex shrink-0 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-teal/40"
+                class="nav-user"
                 aria-label="个人菜单"
               >
-                <span
-                  class="hidden items-center rounded-full border border-[color:var(--bio-line)] bg-ink/40 px-2 py-0.5 text-xs font-semibold text-teal sm:inline-flex"
-                  title="等级由积分换算"
-                >
-                  {{ levelLabel }}
-                </span>
-                <UserAvatar :avatar="profile?.avatar" :name="profile?.name" :student="isStudent" :size="40" />
-                <span class="hidden max-w-[100px] truncate text-[0.9375rem] font-medium sm:inline">
+                <UserAvatar :avatar="profile?.avatar" :name="profile?.name" :student="isStudent" :size="32" />
+                <span class="max-w-[100px] truncate text-sm font-medium">
                   {{ headerDisplayName }}
                 </span>
               </button>
               <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="rewards">{{ NAV_LABELS.rewards }}</el-dropdown-item>
-                  <el-dropdown-item command="profile">{{ NAV_LABELS.profile }}</el-dropdown-item>
+                <el-dropdown-menu class="avatar-menu">
+                  <li class="avatar-menu__head">
+                    <UserAvatar :avatar="profile?.avatar" :name="profile?.name" :student="isStudent" :size="36" />
+                    <div class="avatar-menu__who">
+                      <div class="avatar-menu__name">
+                        <span class="truncate">{{ headerDisplayName }}</span>
+                        <span class="avatar-menu__role">学生</span>
+                      </div>
+                      <span class="avatar-menu__badge">
+                        <svg class="avatar-menu__gem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                          <path d="M8 1.3 12.8 5.2 8 14.7 3.2 5.2z" />
+                        </svg>
+                        {{ levelInfo.tier }} <b>{{ levelInfo.subLevel }}级</b>
+                      </span>
+                    </div>
+                  </li>
+                  <li class="avatar-menu__progress">
+                    <div
+                      class="avatar-menu__bar"
+                      :class="{ 'is-max': levelInfo.isMax }"
+                      role="progressbar"
+                      :aria-label="`等级进度：${levelInfo.label}`"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-valuenow="Math.round(levelInfo.progress)"
+                    >
+                      <i :style="{ width: `${levelInfo.progress}%` }" />
+                    </div>
+                    <p class="avatar-menu__hint">
+                      <template v-if="levelInfo.isMax">已达最高等级</template>
+                      <template v-else>距 {{ levelInfo.nextLabel }} 还差 <b>{{ levelInfo.toNext }}</b> 积分</template>
+                    </p>
+                  </li>
+                  <li class="avatar-menu__sep" role="separator" />
+                  <el-dropdown-item command="rewards" class="avatar-menu__item">
+                    <span class="avatar-menu__ico coin" aria-hidden="true">¥</span>
+                    <span class="avatar-menu__label">{{ NAV_LABELS.rewards }} &amp; 积分（<em>{{ points }}</em>）</span>
+                    <el-icon class="avatar-menu__chev" :size="13"><ArrowRight /></el-icon>
+                  </el-dropdown-item>
+                  <el-dropdown-item command="profile" class="avatar-menu__item">
+                    <span class="avatar-menu__ico plain" aria-hidden="true">
+                      <el-icon :size="15"><User /></el-icon>
+                    </span>
+                    <span class="avatar-menu__label">{{ NAV_LABELS.profile }}</span>
+                    <el-icon class="avatar-menu__chev" :size="13"><ArrowRight /></el-icon>
+                  </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -247,12 +384,23 @@ onMounted(() => {
             <el-icon><component :is="isDark ? Sunny : Moon" /></el-icon>
             <span class="hidden md:inline">{{ isDark ? '浅色' : '深色' }}</span>
           </button>
-          <el-button class="btn-logout" plain size="small" @click="logout()">
-            {{ isGuest ? '登录' : '退出' }}
+          <el-button v-if="!isGuest" class="btn-logout" plain size="small" @click="logout()">
+            退出
           </el-button>
         </div>
       </div>
     </header>
+
+    <!-- 隐藏测量层：仅供计算导航溢出，不参与布局与朗读 -->
+    <div v-if="isStudent" ref="navMeasureEl" class="student-nav-measure" aria-hidden="true">
+      <span v-for="item in navItems" :key="`m-${item.to}`" data-nav-item class="student-nav-item">
+        <SmartIcon :name="item.icon" :size="18" />
+        <span>{{ item.label }}</span>
+      </span>
+      <span data-nav-more class="nav-more">
+        <el-icon :size="18"><MoreFilled /></el-icon>
+      </span>
+    </div>
 
     <div class="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1">
       <!-- 仅教师：可折叠侧栏 -->
@@ -277,7 +425,7 @@ onMounted(() => {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <main class="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6 lg:px-8">
+        <main data-scroll-root class="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6 lg:px-8">
           <router-view v-slot="{ Component }">
             <transition name="fade" mode="out-in">
               <component :is="Component" />
@@ -303,7 +451,7 @@ onMounted(() => {
           <span>{{ item.label }}</span>
         </button>
       </nav>
-      <div v-if="isStudent && !isGuest" class="mt-4 border-t border-[color:var(--bio-line)] pt-4 text-sm">
+      <div v-if="isStudent" class="mt-4 border-t border-[color:var(--bio-line)] pt-4 text-sm">
         <button
           type="button"
           class="nav-link w-full justify-between"
@@ -311,17 +459,23 @@ onMounted(() => {
           @click="go('/learn/rewards')"
         >
           <span class="flex items-center gap-2">
-            <el-icon><Coin /></el-icon>
+            <span class="nav-coin" aria-hidden="true"><el-icon :size="15"><Coin /></el-icon></span>
             <span>{{ NAV_LABELS.rewards }}</span>
           </span>
-          <span class="rounded-full bg-teal/10 px-2 py-0.5 text-xs font-semibold text-teal">
+          <span
+            v-if="!isGuest"
+            class="rounded-full bg-teal/10 px-2 py-0.5 text-xs font-semibold text-teal"
+          >
             {{ points }}
           </span>
+          <span v-else class="text-xs text-mist">登录后可兑换</span>
         </button>
-        <p class="text-mist">
-          当前等级 <span class="font-semibold text-teal">{{ levelLabel }}</span>
-        </p>
-        <p class="mt-1 text-xs text-mist">每日领积分请到「智能学习路径」</p>
+        <template v-if="!isGuest">
+          <p class="text-mist">
+            当前等级 <span class="font-semibold text-teal">{{ levelLabel }}</span>
+          </p>
+          <p class="mt-1 text-xs text-mist">每日领积分请到「智能学习路径」</p>
+        </template>
       </div>
     </el-drawer>
   </div>

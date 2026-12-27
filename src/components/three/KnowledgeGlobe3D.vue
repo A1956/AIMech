@@ -589,7 +589,7 @@ const init = () => {
   controls.minDistance = 1.7
   controls.maxDistance = 5.2
   controls.autoRotate = !reduced.value
-  controls.autoRotateSpeed = 0.45
+  controls.autoRotateSpeed = 0.495
   controls.target.set(0, 0, 0)
 
   buildNodes()

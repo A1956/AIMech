@@ -64,7 +64,7 @@ const enterTutor = () => {
       <div class="planet-hud__actions">
         <template v-if="!isLoggedIn">
           <span class="planet-hud__user">{{ displayName || '游客' }}</span>
-          <button type="button" class="planet-hud__btn" @click="goLogin">登录</button>
+          <button type="button" class="planet-hud__login" @click="goLogin">登录</button>
         </template>
         <template v-else>
           <span class="planet-hud__user">{{ displayName }}</span>
@@ -144,6 +144,53 @@ const enterTutor = () => {
   color: #cfe9f5;
   opacity: 0.92;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+.planet-hud__login {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  padding: 0 1.35rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #063c44;
+  cursor: pointer;
+  background: linear-gradient(160deg, #a8e6ec 0%, #7ad0da 100%);
+  box-shadow:
+    0 3px 12px rgba(14, 124, 134, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  transition: color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+.planet-hud__login::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(135deg, #0e7c86 0%, #095c65 100%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.planet-hud__login:hover {
+  color: #fff;
+  box-shadow:
+    0 5px 16px rgba(14, 124, 134, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.planet-hud__login:hover::before {
+  opacity: 1;
+}
+.planet-hud__login:active {
+  transform: translateY(1px);
+}
+.planet-hud__login:focus-visible {
+  outline: 2px solid rgba(127, 231, 255, 0.7);
+  outline-offset: 2px;
 }
 .planet-hud__btn {
   display: inline-flex;

@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { PAGE_TITLES, PRODUCT_NAME, PRODUCT_TAGLINE } from '@/types/labels'
+import { PAGE_TITLES, PRODUCT_NAME } from '@/types/labels'
 
 const routes = [
   {
@@ -78,7 +78,7 @@ router.beforeEach((to) => {
     to.name === 'path' && userStore.profile?.role === 'teacher'
       ? PAGE_TITLES.teacherPath
       : to.meta.title || PRODUCT_NAME
-  document.title = `${pageTitle} · ${PRODUCT_TAGLINE}`
+  document.title = `${pageTitle} · AIMech智能学习平台`
 
   // 真实登录用户访问登录页 → 回各自首页；游客允许进登录页完成正式登录
   if (to.name === 'login' && authed && !userStore.isGuest) {

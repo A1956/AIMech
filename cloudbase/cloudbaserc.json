@@ -1,0 +1,7 @@
+{
+  "envId": "amech-v2-d6gvnbqth05bed537",
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "cloudrun": {
+    "name": "aimech"
+  }
+}

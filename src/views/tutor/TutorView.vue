@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Delete, Headset, Microphone, Mute, Picture, Plus, Promotion, VideoPause } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchCases } from '@/api/case'
+import { precheckTutorInput } from '@/api/safety'
 import {
   createConversation,
   createMessage,
@@ -28,6 +29,7 @@ import { SUGGESTED_PROMPTS } from '@/types'
 import { MECH_CATEGORIES, MECH_KNOWLEDGE } from '@/data/mechKnowledge'
 import { formatDate } from '@/utils/format'
 import { abortActiveReply, createTutorReply, llmConfigured } from '@/utils/tutorEngine'
+import { ttsConfigured } from '@/utils/ttsEngine'
 
 const pickRandomPrompts = (prompts, count) => {
   const shuffled = [...prompts]
@@ -43,7 +45,7 @@ const pickRandomPrompts = (prompts, count) => {
 const router = useRouter()
 const { profile, guestQuotaLeft, consumeGuestQuota, logout } = useAuth()
 const { isStudent, isGuest } = usePermission()
-const { freeLeftToday, chatQuota, tryConsumeChat, refreshPoints } = usePoints()
+const { freeLeftToday, tryConsumeChat, refreshPoints } = usePoints()
 const { streaming, pushLines, cancel } = useChatStream()
 const suggestedPrompts = ref(pickRandomPrompts(SUGGESTED_PROMPTS, 3))
 const {
@@ -73,14 +75,26 @@ const teacherSubtitle = '教师可预览小智问答效果'
 
 /** 知识分类快捷入口：中国传统机械 + 西方经典机械（点击直接提问） */
 const mechCategories = Object.values(MECH_CATEGORIES)
-const mechByCategory = (key) => MECH_KNOWLEDGE.filter((item) => item.category === key)
+/** 知识库快捷入口：中西两端每次各随机抽选 6–9 个，避免每次打开都一样 */
+const pickMechByCategory = () => {
+  const map = {}
+  for (const cat of mechCategories) {
+    const pool = MECH_KNOWLEDGE.filter((item) => item.category === cat.key)
+    const count = Math.min(
+      pool.length,
+      6 + Math.floor(Math.random() * 4), // 6 / 7 / 8 / 9
+    )
+    map[cat.key] = pickRandomPrompts(pool, count)
+  }
+  return map
+}
+const mechPicks = ref(pickMechByCategory())
+const mechByCategory = (key) => mechPicks.value[key] || []
 const askMech = (item) => send(`请讲一讲「${item.name}」的机械原理`)
 /** 额度数字变化时轻脉冲 */
 const freePulse = ref(false)
-const quotaPulse = ref(false)
 const guestPulse = ref(false)
 let freePulseTimer = 0
-let quotaPulseTimer = 0
 let guestPulseTimer = 0
 
 /** 语音输入开始前的文本，识别结果追加在其后 */
@@ -132,7 +146,7 @@ const fileInputRef = ref(null)
 
 const checkVision = async () => {
   try {
-    const response = await fetch('/llm/vision/status')
+    const response = await fetch('/api/ai/vision/status')
     const data = await response.json().catch(() => ({}))
     visionReady.value = Boolean(data.enabled)
     visionModel.value = data.model || ''
@@ -218,15 +232,6 @@ watch(freeLeftToday, () => {
   }, 650)
 })
 
-watch(chatQuota, () => {
-  if (!isStudent.value) return
-  quotaPulse.value = true
-  window.clearTimeout(quotaPulseTimer)
-  quotaPulseTimer = window.setTimeout(() => {
-    quotaPulse.value = false
-  }, 650)
-})
-
 watch(guestQuotaLeft, () => {
   if (!isGuest.value) return
   guestPulse.value = true
@@ -295,6 +300,7 @@ const createNew = async () => {
   conversations.value = [created, ...conversations.value]
   activeId.value = created.id
   messages.value = []
+  mechPicks.value = pickMechByCategory()
 }
 
 const isPersistId = (id) => typeof id === 'number' || (typeof id === 'string' && /^\d+$/.test(id))
@@ -318,6 +324,7 @@ const clearAllSessions = async () => {
   conversations.value = []
   messages.value = []
   activeId.value = null
+  mechPicks.value = pickMechByCategory()
   ElMessage.success('已清空全部会话')
   for (const conv of list) {
     const msgs = await fetchMessages(conv.id, { silent: true }).catch(() => [])
@@ -440,7 +447,7 @@ const send = async (preset = '', options = {}) => {
   abortVoiceInput()
   // 兼容按钮事件误传：只接受字符串预设
   const presetText = typeof preset === 'string' ? preset : ''
-  const text = (presetText || input.value).trim()
+  let text = (presetText || input.value).trim()
   const images = attachments.value.map((item) => item.url)
   if (!text && !images.length) return
   // 游客提问次数校验：额度用尽需登录
@@ -459,6 +466,34 @@ const send = async (preset = '', options = {}) => {
   const sendToken = ++activeSendToken
   const draftId = `tmp-${Date.now()}`
   try {
+    // ---- 前置安全预检：文本 / 语音转写结果 / 图片进入业务逻辑与大模型前先由安全审查模型判定 ----
+    // 高风险直接拦截并给出友好提示（不扣额度、不落库）；中风险脱敏后继续；预检失败或超时按拒绝处理
+    const pre = await precheckTutorInput({ text, images })
+    if (sendToken !== activeSendToken) return
+    if (!pre.allowed) {
+      sending.value = false
+      if (pre.action === 'block') {
+        input.value = ''
+        attachments.value = []
+        if (fileInputRef.value) fileInputRef.value.value = ''
+      }
+      const isOffTopic = pre.action === 'off_topic'
+      try {
+        await ElMessageBox.alert(
+          pre.message || (isOffTopic ? '这个问题不在小智的解答范围内。' : '本次输入未通过安全预检，已拦截。'),
+          isOffTopic ? '小智提示' : '安全提示',
+          { type: isOffTopic ? 'info' : 'warning', confirmButtonText: '知道了' },
+        )
+      } catch {
+        /* 用户关闭弹窗 */
+      }
+      return
+    }
+    if (pre.action === 'sanitize' && typeof pre.text === 'string' && pre.text && pre.text !== text) {
+      text = pre.text
+      ElMessage({ type: 'info', message: '为保护隐私，已对输入中的敏感信息脱敏', duration: 2800 })
+    }
+
     if (isStudent.value && !isGuest.value) {
       await refreshPoints()
       const quota = await tryConsumeChat()
@@ -566,6 +601,7 @@ const send = async (preset = '', options = {}) => {
       userId: profile.value.id,
       history,
       images,
+      safetyTicket: pre.ticket || '',
     })
     if (undoState?.cancelled) return
     const waitLeft = MIN_WAIT_MS - (Date.now() - waitStart)
@@ -643,7 +679,13 @@ const send = async (preset = '', options = {}) => {
 
 const onToggleVoice = (on) => {
   setVoiceReply(on)
-  if (on) ElMessage.success('已开启语音回答')
+  if (on) {
+    ElMessage.success(
+      ttsConfigured()
+        ? '已开启语音回答：优先微软晓晓等神经女声，语速偏快'
+        : '已开启语音回答',
+    )
+  }
 }
 
 const replaySpeech = (content) => {
@@ -699,7 +741,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.clearTimeout(freePulseTimer)
-  window.clearTimeout(quotaPulseTimer)
   window.clearTimeout(guestPulseTimer)
   window.clearInterval(voiceUndoTimer)
   abortActiveReply()
@@ -709,47 +750,53 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] flex-col">
-    <header class="tutor-page-header relative -mt-2 mb-4">
-      <div class="flex items-center justify-between gap-3">
-        <div class="w-[7.5rem] shrink-0" aria-hidden="true" />
-        <h1 class="tutor-page-title flex min-w-0 flex-1 items-center justify-center gap-2 text-xl font-semibold tracking-wide text-paper md:text-2xl">
-          <SmartIcon name="tutor" :size="28" class="tutor-title-icon shrink-0 text-teal" />
-          <span>「小智」助教</span>
-        </h1>
-        <div class="flex w-[7.5rem] shrink-0 flex-wrap items-center justify-end gap-2">
-          <el-switch
-            :model-value="voiceReply"
-            inline-prompt
-            active-text="语音"
-            inactive-text="静音"
-            @change="onToggleVoice"
-          />
-          <el-button
-            v-if="speaking || loadingSpeech"
-            size="small"
-            plain
-            :icon="VideoPause"
-            @click="stopSpeech"
-          >
-            停止
-          </el-button>
+  <div class="tutor-shell flex h-[calc(100vh-3.5rem-2.5rem)] min-h-[520px] flex-col gap-3">
+    <!-- 页头：标题 + 额度 + 语音开关（左对齐，不再用三等分占位） -->
+    <header class="tutor-head">
+      <div class="tutor-head__main">
+        <div class="tutor-head__title-row">
+          <span class="tutor-head__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <rect x="4" y="5" width="16" height="12" rx="3" stroke="#ffffff" stroke-width="1.7" />
+              <path d="M9 21h6M12 17v4" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" />
+              <circle cx="9" cy="11" r="1.3" fill="#cfe8ff" />
+              <circle cx="15" cy="11" r="1.3" fill="#ffffff" />
+              <path d="M10.2 13.2c.8.7 2.8.7 3.6 0" stroke="#cfe8ff" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </span>
+          <h1 class="tutor-head__title">「小智」AI</h1>
         </div>
+        <p v-if="isGuest" class="tutor-quota-line tutor-head__sub">
+          游客体验 · 剩余免费提问
+          <span class="tutor-quota-num is-free" :class="{ 'is-pulse': guestPulse }">{{ guestQuotaLeft }}</span>
+          次
+          <template v-if="guestQuotaLeft <= 0">（提问需登录）</template>
+        </p>
+        <p v-else-if="isStudent" class="tutor-quota-line tutor-head__sub">
+          今日免费剩余
+          <span class="tutor-quota-num is-free" :class="{ 'is-pulse': freePulse }">{{ freeLeftToday }}</span>
+          次 · <span title="积分可在商城兑换 AI 问答次数">积分可兑换</span>
+        </p>
+        <p v-else class="tutor-head__sub">{{ teacherSubtitle }}</p>
       </div>
-      <p v-if="isGuest" class="tutor-quota-line mt-2 text-center text-sm text-mist">
-        游客体验模式，剩余免费提问
-        <span class="tutor-quota-num is-free" :class="{ 'is-pulse': guestPulse }">{{ guestQuotaLeft }}</span>
-        次
-        <template v-if="guestQuotaLeft <= 0">（提问需登录）</template>
-      </p>
-      <p v-else-if="isStudent" class="tutor-quota-line mt-2 text-center text-sm text-mist">
-        今日免费剩余
-        <span class="tutor-quota-num is-free" :class="{ 'is-pulse': freePulse }">{{ freeLeftToday }}</span>
-        次 （目前学习积分可兑换
-        <span class="tutor-quota-num is-pack" :class="{ 'is-pulse': quotaPulse }">{{ chatQuota }}</span>
-        次）
-      </p>
-      <p v-else class="mt-2 text-center text-sm text-mist">{{ teacherSubtitle }}</p>
+      <div class="tutor-head__right">
+        <el-switch
+          :model-value="voiceReply"
+          inline-prompt
+          active-text="语音"
+          inactive-text="静音"
+          @change="onToggleVoice"
+        />
+        <el-button
+          v-if="speaking || loadingSpeech"
+          size="small"
+          plain
+          :icon="VideoPause"
+          @click="stopSpeech"
+        >
+          停止
+        </el-button>
+      </div>
     </header>
 
     <StateView :loading="loading" :error="error" @retry="bootstrap">
@@ -757,50 +804,67 @@ onUnmounted(() => {
         <div class="bio-card h-96 p-5"><el-skeleton animated :rows="8" /></div>
       </template>
 
-      <div class="bio-card grid min-h-0 flex-1 grid-rows-[auto_1fr] overflow-hidden lg:h-[calc(100vh-3.5rem-7rem)] lg:grid-cols-[220px_1fr] lg:grid-rows-1">
-        <aside class="flex min-h-0 flex-col border-b border-[color:var(--bio-line)] p-3 lg:border-b-0 lg:border-r">
-          <div class="mb-3 flex gap-2">
-            <el-button type="primary" class="flex-1" :icon="Plus" :disabled="sending || streaming || waiting" @click="createNew">
-              新建
-            </el-button>
+      <div class="tutor-board">
+        <!-- 左侧：会话列表 -->
+        <aside class="tutor-side">
+          <div class="tutor-side__actions">
             <el-button
-              :icon="Delete"
-              :disabled="!conversations.length || sending || streaming || waiting"
-              @click="clearAllSessions"
+              type="primary"
+              class="btn-accent tutor-new-btn"
+              :icon="Plus"
+              :disabled="sending || streaming || waiting"
+              @click="createNew"
             >
-              清空
+              新建对话
             </el-button>
+            <el-tooltip content="清空全部会话" placement="top">
+              <span>
+                <el-button
+                  class="tutor-clear-btn"
+                  :icon="Delete"
+                  circle
+                  plain
+                  :disabled="!conversations.length || sending || streaming || waiting"
+                  aria-label="清空全部会话"
+                  @click="clearAllSessions"
+                />
+              </span>
+            </el-tooltip>
           </div>
-          <div class="min-h-0 flex-1 space-y-1 overflow-y-auto">
+          <p class="tutor-side__label">最近会话</p>
+          <div class="tutor-side__list">
             <button
               v-for="item in conversations"
               :key="item.id"
               type="button"
-              class="nav-link w-full !items-start !py-2 text-left"
+              class="tutor-conv"
               :class="{ active: item.id === activeId }"
               @click="selectConversation(item.id)"
             >
-              <span class="block truncate text-sm">{{ item.title }}</span>
-              <span class="mt-1 block text-xs text-mist">{{ formatDate(item.updatedAt) }}</span>
+              <span class="tutor-conv__title">{{ item.title }}</span>
+              <span class="tutor-conv__time">{{ formatDate(item.updatedAt) }}</span>
             </button>
-            <p v-if="!conversations.length" class="px-2 py-6 text-center text-sm text-mist">还没有会话，直接提问即可创建。</p>
+            <p v-if="!conversations.length" class="tutor-side__empty">
+              还没有会话，直接在右侧提问即可创建。
+            </p>
           </div>
         </aside>
 
-        <section class="flex min-h-0 flex-col overflow-hidden">
-          <div ref="listRef" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <!-- 右侧：对话区 + 输入区 -->
+        <section class="tutor-chat">
+          <div ref="listRef" class="tutor-messages">
             <div v-if="msgLoading" class="py-8"><el-skeleton animated :rows="4" /></div>
             <template v-else-if="messages.length">
               <div
                 v-for="msg in messages"
                 :key="msg.id"
-                class="flex"
-                :class="msg.role === 'user' ? 'justify-end' : 'justify-start'"
+                class="tutor-row"
+                :class="msg.role === 'user' ? 'is-user' : 'is-ai'"
               >
-                <div
-                  class="max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-7 md:max-w-[75%]"
-                  :class="msg.role === 'user' ? 'tutor-bubble-user' : 'bg-ink/60 text-paper/95'"
-                >
+                <span v-if="msg.role !== 'user'" class="tutor-avatar" aria-hidden="true">
+                  <img src="/media/mascot-base.png" alt="" draggable="false" />
+                </span>
+                <div class="tutor-bubble" :class="msg.role === 'user' ? 'tutor-bubble--user' : 'tutor-bubble--ai'">
                   <div v-if="msg.waiting" class="typing-dots" aria-label="正在思考">
                     <span /><span /><span />
                   </div>
@@ -841,56 +905,63 @@ onUnmounted(() => {
                 </div>
               </div>
             </template>
-            <div v-else class="py-8 text-center">
-              <p class="text-sm text-mist">从仿生机理或经典机械结构问起。可以点下面的示例，或直接描述你的工况约束。</p>
+
+            <!-- 欢迎空态 -->
+            <div v-else class="tutor-hello">
+              <div class="tutor-hello__head">
+                <img src="/media/mascot-base.png" alt="" class="tutor-hello__img" draggable="false" />
+                <div>
+                  <p class="tutor-hello__title">从仿生机理或经典机械结构问起</p>
+                  <p class="tutor-hello__desc">可以点下面的示例，或直接描述你的工况约束；带图提问会由视觉模型解析结构与受力。</p>
+                </div>
+              </div>
               <p
                 v-if="isGuest"
-                class="mx-auto mt-3 max-w-xl rounded-lg border border-teal/30 bg-teal/10 px-3 py-2 text-xs leading-5 text-teal"
+                class="tutor-hello__guest"
               >
                 游客可免费体验 3 次提问，建议先试下面这些经典问题，或点「经典机械结构知识库」里的结构名。
               </p>
-              <div class="mx-auto mt-4 flex w-full max-w-xl flex-col items-stretch gap-2">
-                <el-button
+              <div class="tutor-hello__grid">
+                <button
                   v-for="prompt in suggestedPrompts"
                   :key="prompt"
-                  class="tutor-suggest-btn !ml-0 w-full justify-start whitespace-normal !h-auto py-2.5 text-left"
-                  size="small"
-                  plain
+                  type="button"
+                  class="tutor-suggest"
                   :disabled="sending || waiting"
                   @click.stop="send(String(prompt))"
                 >
                   {{ prompt }}
-                </el-button>
+                </button>
               </div>
 
               <!-- 知识分类快捷入口：中国传统机械 + 西方经典机械 -->
-              <div class="mx-auto mt-6 w-full max-w-xl text-left">
-                <p class="mb-2 flex items-center gap-2 text-xs font-medium tracking-wide text-mist">
-                  <span class="h-px flex-1 bg-[color:var(--bio-line)]" />
+              <div class="tutor-knowledge">
+                <p class="tutor-knowledge__title">
+                  <span class="tutor-knowledge__line" />
                   经典机械结构知识库
-                  <span class="h-px flex-1 bg-[color:var(--bio-line)]" />
+                  <span class="tutor-knowledge__line" />
                 </p>
-                <div class="grid gap-3 sm:grid-cols-2">
+                <div class="tutor-knowledge__grid">
                   <div
                     v-for="cat in mechCategories"
                     :key="cat.key"
-                    class="rounded-xl border border-[color:var(--bio-line)] bg-ink/40 p-3"
+                    class="tutor-knowledge__card"
                   >
-                    <p class="mb-2 flex items-center gap-2 text-sm font-semibold text-paper">
+                    <p class="tutor-knowledge__cat">
                       <span
-                        class="inline-block h-2.5 w-2.5 rounded-full"
+                        class="inline-block h-2 w-2 rounded-full"
                         :style="{ background: cat.color, boxShadow: `0 0 8px ${cat.color}` }"
                         aria-hidden="true"
                       />
                       {{ cat.label }}
                     </p>
-                    <p class="mb-2 text-xs leading-5 text-mist">{{ cat.hint }}</p>
+                    <p class="tutor-knowledge__hint">{{ cat.hint }}</p>
                     <div class="flex flex-wrap gap-1.5">
                       <button
                         v-for="item in mechByCategory(cat.key)"
                         :key="item.id"
                         type="button"
-                        class="rounded-full border border-[color:var(--bio-line)] px-2.5 py-1 text-xs text-paper/80 transition-colors hover:border-teal/60 hover:text-teal"
+                        class="tutor-mech"
                         :disabled="sending || waiting"
                         @click="askMech(item)"
                       >
@@ -903,7 +974,8 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div class="shrink-0 border-t border-[color:var(--bio-line)] p-3">
+          <!-- 输入区：一体化圆角框 -->
+          <div class="tutor-composer">
             <div
               v-if="voiceUndo"
               class="mb-2 flex items-center gap-2 rounded-lg border border-teal/40 bg-teal/10 px-3 py-2 text-xs text-teal"
@@ -915,55 +987,24 @@ onUnmounted(() => {
               <el-button size="small" text @click="undoVoiceSend(false)">撤销</el-button>
               <el-button size="small" text type="primary" @click="undoVoiceSend(true)">修改</el-button>
             </div>
-            <div class="mb-2 flex min-h-[1.5rem] items-center justify-between gap-3">
-              <p class="min-w-0 flex-1 truncate text-xs text-mist">
-                <template v-if="voiceListening">
-                  <span class="tutor-mic-dot mr-1.5 inline-block align-middle" aria-hidden="true" />
-                  <template v-if="voiceMode === 'server'">
-                    正在录音 {{ voiceSeconds }}s，再次点击结束
-                  </template>
-                  <template v-else>
-                    正在聆听<span v-if="speechInterim">：{{ speechInterim }}</span><span v-else>…请说普通话</span>
-                  </template>
+
+            <p class="tutor-hint">
+              <template v-if="voiceListening">
+                <span class="tutor-mic-dot mr-1.5 inline-block align-middle" aria-hidden="true" />
+                <template v-if="voiceMode === 'server'">
+                  正在录音 {{ voiceSeconds }}s，再次点击结束
                 </template>
-                <template v-else-if="voiceTranscribing">正在识别语音…</template>
-                <template v-else-if="!voiceReady">未启用语音识别：缺少本地模型或百度 Key</template>
                 <template v-else>
-                  Enter 发送 · Shift+Enter 换行 · 语音输入后自动发送<span v-if="voiceMode === 'server'">（{{ voiceProviderLabel }}）</span>
+                  正在聆听<span v-if="speechInterim">：{{ speechInterim }}</span><span v-else>…请说普通话</span>
                 </template>
-              </p>
-              <div class="flex shrink-0 items-center gap-2">
-                <el-tooltip
-                  :content="visionReady ? `图片理解（${visionModel}）` : '未配置视觉模型：可添加图片，但暂不解析'"
-                  placement="top"
-                >
-                  <span class="inline-flex">
-                    <el-button
-                      size="small"
-                      plain
-                      :icon="Picture"
-                      :loading="readingImage"
-                      :disabled="attachments.length >= MAX_IMAGES || sending || streaming || waiting"
-                      @click="pickImages"
-                    >
-                      图片
-                    </el-button>
-                  </span>
-                </el-tooltip>
-                <el-button
-                  size="small"
-                  plain
-                  class="tutor-mic-btn shrink-0"
-                  :class="{ 'is-listening': voiceListening }"
-                  :type="voiceListening ? 'danger' : 'default'"
-                  :icon="voiceListening ? Mute : Microphone"
-                  :disabled="!voiceReady || voiceTranscribing || sending || streaming || waiting"
-                  @click="toggleSpeechInput"
-                >
-                  {{ voiceListening ? '停止' : voiceTranscribing ? '识别中' : '语音输入' }}
-                </el-button>
-              </div>
-            </div>
+              </template>
+              <template v-else-if="voiceTranscribing">正在识别语音…</template>
+              <template v-else-if="!voiceReady">未启用语音识别：缺少本地模型或百度 Key</template>
+              <template v-else>
+                Enter 发送 · Shift+Enter 换行 · 语音输入后自动发送<span v-if="voiceMode === 'server'">（{{ voiceProviderLabel }}）</span>
+              </template>
+            </p>
+
             <input
               ref="fileInputRef"
               type="file"
@@ -989,26 +1030,61 @@ onUnmounted(() => {
                 </button>
               </div>
             </div>
-            <div class="flex gap-2">
+
+            <div class="tutor-composer__box">
               <el-input
                 ref="inputRef"
                 v-model="input"
                 type="textarea"
-                :rows="4"
+                :rows="3"
                 resize="none"
                 :readonly="voiceListening || voiceTranscribing"
                 placeholder="例如：潮湿车间里，干黏附足还能否做主承载？"
+                class="tutor-textarea"
                 @keydown.enter.exact.prevent="send()"
               />
-              <el-button
-                type="primary"
-                class="btn-accent self-stretch !h-auto px-4"
-                :loading="sending || streaming || waiting"
-                :icon="Promotion"
-                @click="send()"
-              >
-                发送
-              </el-button>
+              <div class="tutor-composer__bar">
+                <div class="tutor-composer__tools">
+                  <el-tooltip
+                    :content="visionReady ? `图片理解（${visionModel}）` : '未配置视觉模型：可添加图片，但暂不解析'"
+                    placement="top"
+                  >
+                    <span class="inline-flex">
+                      <el-button
+                        size="small"
+                        plain
+                        :icon="Picture"
+                        :loading="readingImage"
+                        :disabled="attachments.length >= MAX_IMAGES || sending || streaming || waiting"
+                        @click="pickImages"
+                      >
+                        图片
+                      </el-button>
+                    </span>
+                  </el-tooltip>
+                  <el-button
+                    size="small"
+                    plain
+                    class="tutor-mic-btn shrink-0"
+                    :class="{ 'is-listening': voiceListening }"
+                    :type="voiceListening ? 'danger' : 'default'"
+                    :icon="voiceListening ? Mute : Microphone"
+                    :disabled="!voiceReady || voiceTranscribing || sending || streaming || waiting"
+                    @click="toggleSpeechInput"
+                  >
+                    {{ voiceListening ? '停止' : voiceTranscribing ? '识别中' : '语音输入' }}
+                  </el-button>
+                </div>
+                <el-button
+                  type="primary"
+                  class="btn-accent tutor-send"
+                  :loading="sending || streaming || waiting"
+                  :icon="Promotion"
+                  @click="send()"
+                >
+                  发送
+                </el-button>
+              </div>
             </div>
           </div>
         </section>
@@ -1016,3 +1092,259 @@ onUnmounted(() => {
     </StateView>
   </div>
 </template>
+<style scoped>
+.tutor-shell { color: var(--bio-paper); }
+.tutor-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.4rem;
+  padding: 0.25rem 0.25rem;
+}
+.tutor-head__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  text-align: center;
+}
+.tutor-head__title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.tutor-head__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  color: #fff;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2f6bff 46%, #7cc4ff 100%);
+  box-shadow:
+    0 6px 16px rgba(47, 107, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.tutor-head__title { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.03em; line-height: 1.3; }
+.tutor-head__sub { margin: 0; font-size: 0.75rem; color: var(--bio-mist); }
+.tutor-head__right {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+@media (max-width: 720px) {
+  .tutor-head { flex-direction: column; gap: 0.45rem; min-height: 0; }
+  .tutor-head__right { position: static; transform: none; }
+}
+
+.tutor-board {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--bio-line);
+  border-radius: 1rem;
+  background: var(--bio-panel);
+  box-shadow: var(--bio-shadow);
+}
+.tutor-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.85rem;
+  border-right: 1px solid var(--bio-line);
+  background: color-mix(in srgb, var(--bio-teal) 4%, var(--bio-panel));
+}
+.tutor-side__actions { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.tutor-new-btn { flex: 1; }
+.tutor-side__label { margin: 0 0.2rem 0.4rem; font-size: 0.7rem; letter-spacing: 0.08em; color: var(--bio-mist); }
+.tutor-side__list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
+.tutor-conv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--bio-paper);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.tutor-conv:hover { background: color-mix(in srgb, var(--bio-teal) 7%, transparent); }
+.tutor-conv.active {
+  background: color-mix(in srgb, var(--bio-teal) 12%, transparent);
+  border-left-color: var(--bio-teal);
+}
+.tutor-conv__title { font-size: 0.85rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tutor-conv__time { font-size: 0.7rem; color: var(--bio-mist); }
+.tutor-side__empty { padding: 0.75rem 0.4rem; font-size: 0.78rem; line-height: 1.6; color: var(--bio-mist); }
+
+.tutor-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.tutor-messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; padding: 1rem 1.1rem; }
+.tutor-row { display: flex; align-items: flex-start; gap: 0.55rem; }
+.tutor-row.is-user { justify-content: flex-end; }
+.tutor-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bio-teal) 10%, var(--bio-panel));
+}
+.tutor-avatar img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tutor-bubble {
+  max-width: min(78%, 720px);
+  padding: 0.65rem 0.9rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.tutor-bubble--ai {
+  border-top-left-radius: 0.35rem;
+  background: color-mix(in srgb, var(--bio-ink) 55%, var(--bio-panel));
+  color: var(--bio-paper);
+}
+.tutor-bubble--user {
+  border-top-right-radius: 0.35rem;
+  background: rgba(186, 220, 255, 0.95);
+  color: #12304a;
+  box-shadow: inset 0 0 0 1px rgba(90, 160, 220, 0.25);
+}
+:global(html.dark) .tutor-bubble--user {
+  background: rgba(96, 165, 250, 0.24);
+  color: #e8f3ff;
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.26);
+}
+
+.tutor-hello { max-width: 760px; margin: 0.25rem auto 0; width: 100%; }
+.tutor-hello__head { display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0.25rem 0.75rem; }
+.tutor-hello__img { width: 3rem; height: 3rem; object-fit: contain; flex: none; }
+.tutor-hello__title { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.tutor-hello__desc { margin: 0.15rem 0 0; font-size: 0.78rem; line-height: 1.6; color: var(--bio-mist); }
+.tutor-hello__guest {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--bio-teal) 28%, transparent);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--bio-teal) 8%, transparent);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--bio-teal);
+}
+.tutor-hello__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.tutor-suggest {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--bio-line);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--bio-ink) 35%, transparent);
+  color: var(--bio-paper);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+.tutor-suggest:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--bio-teal) 50%, transparent);
+  background: color-mix(in srgb, var(--bio-teal) 7%, transparent);
+  transform: translateY(-1px);
+}
+.tutor-suggest:disabled { opacity: 0.55; cursor: not-allowed; }
+.tutor-knowledge { margin-top: 1.1rem; }
+.tutor-knowledge__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--bio-mist);
+}
+.tutor-knowledge__line { flex: 1; height: 1px; background: var(--bio-line); }
+.tutor-knowledge__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.tutor-knowledge__card {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--bio-line);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bio-ink) 35%, transparent);
+}
+.tutor-knowledge__cat { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.3rem; font-size: 0.82rem; font-weight: 600; }
+.tutor-knowledge__hint { margin: 0 0 0.45rem; font-size: 0.72rem; line-height: 1.55; color: var(--bio-mist); }
+.tutor-mech {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--bio-line);
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, var(--bio-paper) 82%, transparent);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.tutor-mech:hover:not(:disabled) { border-color: color-mix(in srgb, var(--bio-teal) 55%, transparent); color: var(--bio-teal); }
+
+.tutor-composer {
+  flex: none;
+  padding: 0.6rem 0.9rem 0.85rem;
+  border-top: 1px solid var(--bio-line);
+  background: color-mix(in srgb, var(--bio-panel) 96%, transparent);
+}
+.tutor-hint {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  color: var(--bio-mist);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tutor-composer__box {
+  padding: 0.3rem 0.45rem 0.45rem;
+  border: 1px solid var(--bio-line);
+  border-radius: 0.9rem;
+  background: var(--bio-panel);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tutor-composer__box:focus-within {
+  border-color: color-mix(in srgb, var(--bio-teal) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bio-teal) 12%, transparent);
+}
+.tutor-textarea :deep(.el-textarea__inner) {
+  border: 0;
+  box-shadow: none !important;
+  background: transparent;
+  padding: 0.35rem 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--bio-paper);
+  resize: none;
+}
+.tutor-composer__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.25rem; }
+.tutor-composer__tools { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.tutor-send { padding-left: 1.1rem; padding-right: 1.1rem; }
+
+@media (max-width: 960px) {
+  .tutor-board { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .tutor-side { border-right: 0; border-bottom: 1px solid var(--bio-line); }
+  .tutor-side__label { display: none; }
+  .tutor-side__list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+  .tutor-conv { width: auto; min-width: 9.5rem; flex: none; border-left: 0; border-bottom: 2px solid transparent; }
+  .tutor-conv.active { border-bottom-color: var(--bio-teal); }
+  .tutor-side__empty { padding: 0.35rem; white-space: nowrap; }
+  .tutor-hello__grid, .tutor-knowledge__grid { grid-template-columns: 1fr; }
+}
+</style>
