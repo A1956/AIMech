@@ -147,11 +147,11 @@ const authorize = (req, collection, method) => {
 }
 
 // 写入侧字段白名单：password/password_hash 永不可写；role 仅 admin 可写
-const stripProtected = (body, auth) => {
+const stripProtected = (body, auth, collection) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return {}
   delete body.password
   delete body.password_hash
-  if (auth?.role !== 'admin') delete body.role
+  if (collection === 'users' && auth?.role !== 'admin') delete body.role
   return body
 }
 
@@ -390,18 +390,18 @@ const handlePgApi = async (req, res, url) => {
     return row ? json(res, 200, scrub(row)) : json(res, 404, { message: 'not found' })
   }
   if (req.method === 'POST') {
-    const body = stripProtected(await readBody(req), auth)
+    const body = stripProtected(await readBody(req), auth, collection)
     if (body.id == null) body.id = Date.now()
     await store.insertRow(collection, body)
     return json(res, 201, scrub(body))
   }
   if (req.method === 'PATCH' && id) {
-    const body = stripProtected(await readBody(req), auth)
+    const body = stripProtected(await readBody(req), auth, collection)
     const row = await store.patchRow(collection, id, body)
     return json(res, 200, scrub(row))
   }
   if (req.method === 'PUT' && id) {
-    const body = stripProtected(await readBody(req), auth)
+    const body = stripProtected(await readBody(req), auth, collection)
     body.id = id
     await store.deleteRow(collection, id)
     await store.insertRow(collection, body)
@@ -476,13 +476,13 @@ const handleMockApi = async (req, res, url) => {
     return row ? json(res, 200, scrub(row)) : json(res, 404, {})
   }
   if (req.method === 'POST') {
-    const body = stripProtected(await readBody(req), auth)
+    const body = stripProtected(await readBody(req), auth, collection)
     if (body.id == null) body.id = Date.now()
     rows.push(body)
     return json(res, 201, scrub(body))
   }
   if ((req.method === 'PATCH' || req.method === 'PUT') && id) {
-    const body = stripProtected(await readBody(req), auth)
+    const body = stripProtected(await readBody(req), auth, collection)
     const index = rows.findIndex((r) => looseEq(r.id, id))
     if (index < 0) return json(res, 404, {})
     const next = req.method === 'PUT' ? { ...body, id: rows[index].id } : { ...rows[index], ...body }
