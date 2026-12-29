@@ -1,8 +1,9 @@
 import http from '@/api/http'
 
-export const fetchRecords = async (params = {}) => {
+export const fetchRecords = async (params = {}, config = {}) => {
   const response = await http.get('/records', {
     params: { ...params, _sort: 'createdAt', _order: 'desc' },
+    ...config,
   })
   return response.data
 }
