@@ -1225,3 +1225,97 @@ html.dark .avatar-menu-popper.el-popper.is-light {
     animation: none;
   }
 }
+
+/* ===== 学生首页沉浸式首屏（影院方案 B）：全出血 + 透明居中顶栏 ===== */
+.student-cinema-home .app-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+.student-cinema-home .layout-body {
+  max-width: none;
+}
+.student-cinema-home .layout-main {
+  padding: 0;
+}
+.app-header--cinema {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: transparent;
+  color: #fff;
+}
+.app-header--cinema .header-bar {
+  max-width: none;
+  padding-left: clamp(18px, 3vw, 40px);
+  padding-right: clamp(18px, 3vw, 40px);
+}
+.app-header--cinema .student-top-nav {
+  justify-content: center;
+  margin-left: 0;
+}
+.app-header--cinema .header-bar p {
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+.app-header--cinema .student-nav-item {
+  color: rgba(255, 255, 255, 0.82);
+}
+.app-header--cinema .student-nav-item:hover,
+.app-header--cinema .student-nav-item.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.app-header--cinema .nav-more {
+  color: rgba(255, 255, 255, 0.82);
+}
+.app-header--cinema .nav-more:hover,
+.app-header--cinema .nav-more.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.app-header--cinema .nav-link {
+  color: #fff;
+}
+.app-header--cinema .header-bar a.text-paper,
+.app-header--cinema .header-bar .nav-user {
+  color: rgba(255, 255, 255, 0.92);
+}
+.app-header--cinema .header-bar a.text-paper:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.app-header--cinema .header-bar .nav-coin {
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+}
+.app-header--cinema .nav-login-btn {
+  background: #fff;
+  border-color: transparent;
+  color: #0b1a22;
+}
+.app-header--cinema .btn-logout {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+.app-header--cinema .btn-logout:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.student-cinema-home {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.student-cinema-home .theme-fab {
+  display: none;
+}
+.app-header--cinema .nav-link {
+  background: transparent;
+}
+@media (max-width: 640px) {
+  .app-header--cinema .header-bar > div:first-child .min-w-0.leading-none {
+    display: none;
+  }
+}

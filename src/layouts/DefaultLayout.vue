@@ -23,6 +23,13 @@ const { levelInfo, levelLabel, points, refreshPoints } = usePoints()
 
 const drawer = ref(false)
 const userCollapsed = ref(localStorage.getItem(SIDEBAR_KEY) === '1')
+/** 学生端学习中心首页：沉浸式全出血首屏，顶栏叠在图上透明显示 */
+const isStudentHome = computed(() => isStudent.value && route.path === '/learn/home')
+const homeScrolled = ref(false)
+let homeScrollEl = null
+const onHomeScroll = () => {
+  homeScrolled.value = (homeScrollEl?.scrollTop || 0) > 28
+}
 /** AI 助教页默认收起；用户可临时展开（仅教师侧栏） */
 const tutorPinnedOpen = ref(false)
 const forceCollapse = computed(() => route.path.startsWith('/learn/tutor') && !tutorPinnedOpen.value)
@@ -63,6 +70,9 @@ const headerDisplayName = computed(() => {
   if (isGuest.value) return '游客'
   return isStudent.value ? peerName(profile.value?.name) : profile.value?.name || ''
 })
+
+/** 顶栏品牌名：将「智能学习平台」简称为「智学平台」 */
+const headerBrandName = PRODUCT_NAME.replace('智能学习平台', '智学平台')
 
 const onAvatarCommand = async (cmd) => {
   if (cmd === 'rewards') await go('/learn/rewards')
@@ -160,22 +170,33 @@ onMounted(() => {
   if (isStudent.value && !isGuest.value) refreshPoints()
   window.addEventListener('resize', scheduleNavMeasure)
   document.fonts?.ready?.then(scheduleNavMeasure).catch(() => {})
+  homeScrollEl = document.querySelector('[data-scroll-root]')
+  homeScrollEl?.addEventListener('scroll', onHomeScroll, { passive: true })
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', scheduleNavMeasure)
+  homeScrollEl?.removeEventListener('scroll', onHomeScroll)
   if (navRO) navRO.disconnect()
   cancelAnimationFrame(navRaf)
 })
 
+watch(
+  () => route.path,
+  () => {
+    if (!homeScrollEl) homeScrollEl = document.querySelector('[data-scroll-root]')
+    onHomeScroll()
+  },
+)
+
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col text-paper" :class="{ 'student-shell': isStudent }">
+  <div class="flex min-h-screen flex-col text-paper" :class="{ 'student-shell': isStudent, 'student-cinema-home': isStudentHome }">
     <!-- 教师：原顶栏；学生：顶栏含水平导航 + 积分 -->
-    <header class="app-header sticky top-0 z-30 border-b border-[color:var(--bio-line)]">
+    <header class="app-header sticky top-0 z-30 border-b border-[color:var(--bio-line)]" :class="{ 'app-header--cinema': isStudentHome && !homeScrolled }">
       <div
-        class="mx-auto flex max-w-[1440px] items-center gap-3 px-3 md:px-5"
+        class="header-bar mx-auto flex max-w-[1440px] items-center gap-3 px-3 md:px-5"
         :class="isStudent ? 'h-14' : 'h-14 justify-between'"
       >
         <div class="flex min-w-0 shrink-0 items-center gap-2.5">
@@ -200,7 +221,7 @@ onUnmounted(() => {
           </button>
           <BrandLogo size="xl" />
           <div class="min-w-0 leading-none">
-            <p class="m-0 truncate text-sm font-semibold leading-[1.15] tracking-wide md:text-[0.95rem]">{{ PRODUCT_NAME }}</p>
+            <p class="m-0 truncate text-sm font-semibold leading-[1.15] tracking-wide md:text-[0.95rem]">{{ headerBrandName }}</p>
           </div>
         </div>
 
@@ -402,7 +423,7 @@ onUnmounted(() => {
       </span>
     </div>
 
-    <div class="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1">
+    <div class="layout-body mx-auto flex min-h-0 w-full max-w-[1440px] flex-1">
       <!-- 仅教师：可折叠侧栏 -->
       <aside
         v-if="isTeacher"
@@ -425,7 +446,7 @@ onUnmounted(() => {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <main data-scroll-root class="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6 lg:px-8">
+        <main data-scroll-root class="layout-main min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6 lg:px-8">
           <router-view v-slot="{ Component }">
             <transition name="fade" mode="out-in">
               <component :is="Component" />
