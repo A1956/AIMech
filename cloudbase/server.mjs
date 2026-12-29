@@ -179,8 +179,29 @@ const GUEST_EDGE_SAFETY_MAX = 240
 /** 单个游客身份的写入配额，防止同一身份无限堆积会话与消息 */
 const GUEST_WRITE_MAX = 20
 const GUEST_WRITE_WINDOW = 60 * 60 * 1000
-/** 游客身份仅可访问会话相关集合，避免越权写入积分、订单与学习记录 */
-const GUEST_ALLOWED_COLLECTIONS = new Set(['conversations', 'messages'])
+/**
+ * 游客身份的集合权限：
+ * - 写：仅限会话集合（conversations/messages），避免越权写入积分、订单与学习记录；
+ * - 读：公开只读集合照常放行（案例库、课程、题目等游客体验所需内容），
+ *   但 users 集合与任何带归属的数据仍按未登录处理。
+ * 注意：游客持有令牌后若一律 403，会让助教页的案例库加载失败（并行化后更易暴露）。
+ */
+const GUEST_WRITABLE_COLLECTIONS = new Set(['conversations', 'messages'])
+/**
+ * 游客可读的公开集合（其余集合一律拒绝，避免越权读取他人数据）。
+ * 集合名须与 rest-store / pg-store 的 TABLES 键及 mock db 的键保持一致（驼峰式）。
+ */
+const GUEST_READABLE_COLLECTIONS = new Set([
+  'cases',
+  'conversations',
+  'courses',
+  'favorites',
+  'messages',
+  'questions',
+  'questionStats',
+  'records',
+  'videos',
+])
 const guestHits = new Map()
 const guestAiHits = new Map()
 const guestSafetyHits = new Map()
@@ -315,7 +336,11 @@ const authorize = (req, collection, method) => {
   const isRead = method === 'GET' || method === 'HEAD'
   const auth = getAuth(req)
   if (isGuestAuth(auth)) {
-    if (!GUEST_ALLOWED_COLLECTIONS.has(collection)) {
+    // 读：仅放行公开只读集合；写：仅放行会话集合
+    const allowed = isRead
+      ? GUEST_READABLE_COLLECTIONS.has(collection)
+      : GUEST_WRITABLE_COLLECTIONS.has(collection)
+    if (!allowed) {
       return { ok: false, auth, status: 403, message: '游客身份无权访问该资源' }
     }
     return { ok: true, auth, guest: true }
@@ -704,7 +729,8 @@ const handlePgApi = async (req, res, url) => {
   const gate = authorize(req, collection, req.method)
   if (!gate.ok) return json(res, gate.status || 401, { message: gate.message || '请先登录' })
   const auth = gate.auth
-  if (gate.guest) {
+  // 游客访问会话集合走专用处理器（归属隔离 + TTL）；其他公开只读集合按普通公开读处理
+  if (gate.guest && GUEST_WRITABLE_COLLECTIONS.has(collection)) {
     return guestCollectionHandler(
       {
         list: async (c, q) => (await store.listRows(c, q || {})).list,
@@ -856,7 +882,7 @@ const handleMockApi = async (req, res, url) => {
   const auth = gate.auth
   const rows = mock[collection]
   const id = parts[2]
-  if (gate.guest) {
+  if (gate.guest && GUEST_WRITABLE_COLLECTIONS.has(collection)) {
     return guestCollectionHandler(
       {
         list: async (c, q) => applyQuery(mock[c] || [], new URLSearchParams(Object.entries(q || {}))),
