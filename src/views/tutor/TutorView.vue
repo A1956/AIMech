@@ -259,29 +259,92 @@ const loadConversations = async () => {
   }
 }
 
+/** 会话列表按 updatedAt 倒序（与服务端 _sort=updatedAt&_order=desc 保持一致） */
+const sortConversations = (list) =>
+  [...list].sort((a, b) => {
+    const av = a?.updatedAt || ''
+    const bv = b?.updatedAt || ''
+    if (av === bv) return 0
+    return av > bv ? -1 : 1
+  })
+
+/**
+ * 用服务端返回的最新会话行就地更新列表，省掉一次整表拉取。
+ * 行字段结构与 createConversation 返回保持一致，并保持 updatedAt 倒序。
+ */
+const applyConversationUpdate = (row, fallbackId) => {
+  if (!row) return
+  const key = row.id != null ? String(row.id) : String(fallbackId)
+  let index = conversations.value.findIndex((item) => String(item.id) === key)
+  if (index === -1 && fallbackId != null) {
+    index = conversations.value.findIndex((item) => String(item.id) === String(fallbackId))
+  }
+  if (index === -1) {
+    // 本地列表缺失该会话（理论上不会发生），补一条并保持倒序
+    conversations.value = sortConversations([{ ...row, id: fallbackId ?? row.id }, ...conversations.value])
+    return
+  }
+  const next = [...conversations.value]
+  // 保留列表原有的 id 类型，避免与 activeId 的比较失效
+  next[index] = { ...next[index], ...row, id: next[index].id }
+  conversations.value = sortConversations(next)
+}
+
+/** 同一会话的并发拉取只发一次请求（切换会话时主动加载与 activeId 监听会同时触发） */
+let msgRequest = null
+let msgRequestId = null
+
 const loadMessages = async () => {
-  if (!activeId.value) {
+  const targetId = activeId.value
+  if (!targetId) {
     messages.value = []
     return
   }
-  msgLoading.value = true
-  try {
-    messages.value = await fetchMessages(activeId.value)
-    await scrollBottom()
-  } finally {
-    msgLoading.value = false
+  if (!msgRequest || msgRequestId !== targetId) {
+    const request = (async () => {
+      msgLoading.value = true
+      try {
+        messages.value = await fetchMessages(targetId)
+        await scrollBottom()
+      } finally {
+        msgLoading.value = false
+      }
+    })()
+    msgRequestId = targetId
+    msgRequest = request
+    // 请求结束后释放缓存位；被更新的请求接管时不影响新请求
+    const release = () => {
+      if (msgRequest === request) {
+        msgRequest = null
+        msgRequestId = null
+      }
+    }
+    request.then(release, release)
   }
+  await msgRequest
 }
 
 const bootstrap = async () => {
   loading.value = true
   error.value = ''
   try {
-    const caseRes = await fetchCases()
-    cases.value = caseRes.list
+    // 案例库与身份/会话互不依赖，并行拉取以减少串行往返
+    const casesPromise = fetchCases().then((caseRes) => {
+      cases.value = caseRes.list
+    })
     // 游客先确保匿名身份（服务端按身份隔离会话并带 TTL），再拉取本人会话
-    if (isGuest.value) await ensureGuestSession().catch(() => null)
-    await loadConversations()
+    const sessionPromise = (async () => {
+      if (isGuest.value) await ensureGuestSession().catch(() => null)
+      await loadConversations()
+    })()
+    // 任一分支失败即中断加载；案例库错误优先展示，与原串行顺序一致
+    const [casesResult, sessionResult] = await Promise.allSettled([
+      casesPromise,
+      sessionPromise,
+    ])
+    if (casesResult.status === 'rejected') throw casesResult.reason
+    if (sessionResult.status === 'rejected') throw sessionResult.reason
+    // 消息列表依赖 loadConversations 之后的 activeId，保持在会话加载之后
     await loadMessages()
   } catch (err) {
     error.value = err.userMessage || '助教数据加载失败'
@@ -695,14 +758,22 @@ const send = async (preset = '', options = {}) => {
     if (String(conversationId).startsWith('guest-local-')) {
       const local = conversations.value.find((item) => item.id === conversationId)
       if (local) local.title = title
+      // 降级会话未落库，服务端列表仍是唯一事实来源，保持原有刷新行为
+      await loadConversations()
     } else {
       try {
-        await patchConversation(conversationId, { title, updatedAt: new Date().toISOString() })
+        const patched = await patchConversation(conversationId, {
+          title,
+          updatedAt: new Date().toISOString(),
+        })
+        // PATCH 已返回最新会话行，就地更新列表并保持 updatedAt 倒序，省掉一次整表拉取
+        applyConversationUpdate(patched, conversationId)
       } catch (err) {
         if (!isGuest.value) throw err
+        // 游客改标题失败：仍按原有逻辑整表刷新
+        await loadConversations()
       }
     }
-    await loadConversations()
   } catch (err) {
     cancel()
     stopSpeech()

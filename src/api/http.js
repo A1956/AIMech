@@ -4,6 +4,8 @@ import { ElMessage } from 'element-plus'
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '/api',
   timeout: 12000,
+  // 登录态与游客匿名身份都依赖 HttpOnly Cookie，前后端分离部署时同样需要带上
+  withCredentials: true,
 })
 
 const resolveMessage = (error) => {
