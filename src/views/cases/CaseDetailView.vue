@@ -48,6 +48,38 @@ const loadRelated = async () => {
   }
 }
 
+/**
+ * 浏览计数与浏览记录属于非关键副作用：失败不得阻断正文渲染。
+ * 游客/匿名没有写权限（服务端 401/403），直接跳过；写 cases 需教师或管理员角色。
+ */
+const bumpViews = async (id, detail) => {
+  const profileInfo = profile.value || {}
+  const guest = Boolean(profileInfo.isGuest)
+  const canEditCase = !guest && (profileInfo.role === 'teacher' || profileInfo.role === 'admin')
+  if (canEditCase) {
+    try {
+      await patchCase(id, { views: Number(detail.views || 0) + 1 })
+      if (String(route.params.id) === String(id) && item.value) {
+        item.value = { ...item.value, views: Number(detail.views || 0) + 1 }
+      }
+    } catch {
+      /* 浏览计数失败不影响阅读 */
+    }
+  }
+  if (profileInfo.id && !guest) {
+    try {
+      await createRecord({
+        userId: profileInfo.id,
+        caseId: Number(id),
+        type: 'view',
+        createdAt: new Date().toISOString(),
+      })
+    } catch {
+      /* 浏览记录失败不影响阅读 */
+    }
+  }
+}
+
 const load = async () => {
   const seq = ++loadSeq
   loading.value = true
@@ -61,17 +93,8 @@ const load = async () => {
     const detail = await fetchCase(id)
     if (seq !== loadSeq) return
     item.value = detail
-    await patchCase(id, { views: Number(detail.views || 0) + 1 })
-    if (seq !== loadSeq) return
-    item.value = { ...detail, views: Number(detail.views || 0) + 1 }
-    if (profile.value?.id) {
-      await createRecord({
-        userId: profile.value.id,
-        caseId: Number(id),
-        type: 'view',
-        createdAt: new Date().toISOString(),
-      })
-    }
+    // 正文已就绪即可交互，副作用异步进行，不参与关键路径
+    void bumpViews(id, detail)
   } catch (err) {
     if (seq !== loadSeq) return
     error.value = err.userMessage || '案例详情加载失败'

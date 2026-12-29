@@ -37,6 +37,9 @@ export const useRevealOnScroll = (itemsRef, options = {}) => {
 
   const reset = () => {
     visibleIds.value = new Set()
+    // 已命中过的节点会被 unobserve；重置后必须重新 observe，否则刷新拿到同序列表时
+    // 卡片会一直停在 opacity:0（看起来「有数据但空白」）
+    if (observer) nodeMap.forEach((el) => observer.observe(el))
   }
 
   const setup = () => {

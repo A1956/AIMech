@@ -332,6 +332,20 @@ const guestWriteAllowed = (auth) =>
 
 // 授权闸门：写操作（POST/PATCH/PUT/DELETE）与 users 集合读取必须带有效登录态；其余读公开
 // 游客身份（role=guest）仅放行会话集合，且只能读写本人数据
+/** 内容类集合：仅教师/管理员可写（学生不能改案例、题库、课程等公共内容） */
+const TEACHER_WRITE_ONLY = new Set([
+  'cases',
+  'courses',
+  'questions',
+  'papers',
+  'videos',
+  'questionStats',
+  'knowledgeWeakness',
+  'teachingRecords',
+  'tutoringRecords',
+])
+const isTeacherRole = (auth) => auth?.role === 'teacher' || auth?.role === 'admin'
+
 const authorize = (req, collection, method) => {
   const isRead = method === 'GET' || method === 'HEAD'
   const auth = getAuth(req)
@@ -351,6 +365,10 @@ const authorize = (req, collection, method) => {
   }
   if (isRead && collection !== 'users') return { ok: true, auth }
   if (!auth) return { ok: false, auth: null }
+  // 公共内容只允许教师/管理员写入，避免学生被前端或直连调用改写案例与题库
+  if (!isRead && TEACHER_WRITE_ONLY.has(collection) && !isTeacherRole(auth)) {
+    return { ok: false, auth, status: 403, message: '仅教师或管理员可修改该资源' }
+  }
   return { ok: true, auth }
 }
 

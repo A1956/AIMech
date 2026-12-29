@@ -21,6 +21,14 @@ const visibleCount = ref(pageSize)
 const sentinelRef = ref(null)
 let loadObserver = null
 
+/** 首屏直接挂载/优先出图的卡片数：按网格列数 × 2 行计算，避免首屏出现占位闪烁 */
+const eagerCount = ref(3)
+const updateEagerCount = () => {
+  const w = typeof window === 'undefined' ? 1280 : window.innerWidth
+  eagerCount.value = w >= 1280 ? 6 : w >= 768 ? 4 : 2
+}
+updateEagerCount()
+
 const allTags = computed(() => {
   const set = new Set()
   allCases.value.forEach((item) => item.tags?.forEach((t) => set.add(t)))
@@ -101,9 +109,13 @@ watch(hasMore, async () => {
   setupSentinel()
 })
 
-onMounted(loadSource)
+onMounted(() => {
+  window.addEventListener('resize', updateEagerCount, { passive: true })
+  loadSource()
+})
 
 onUnmounted(() => {
+  window.removeEventListener('resize', updateEagerCount)
   if (loadObserver) {
     loadObserver.disconnect()
     loadObserver = null
@@ -154,8 +166,8 @@ onUnmounted(() => {
           :data-reveal-id="item.id"
           :ref="setRevealRef(item.id)"
         >
-          <LazyMount :min-height="340" :eager="index < 3" root-margin="200px 0px">
-            <CaseCard :item="item" :index="index" :priority="index < 3" />
+          <LazyMount :min-height="340" :eager="index < eagerCount" root-margin="200px 0px">
+            <CaseCard :item="item" :index="index" :priority="index < eagerCount" />
           </LazyMount>
         </div>
       </div>
