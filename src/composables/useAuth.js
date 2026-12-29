@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http from '@/api/http'
+import { ensureGuestSession } from '@/api/auth'
 import { fetchUsers } from '@/api/user'
 import { fetchFavorites } from '@/api/favorite'
 import { useUserStore } from '@/stores/user'
@@ -58,8 +59,14 @@ export const useAuth = () => {
     return data
   }
 
-  const guestLogin = () => {
+  const guestLogin = async () => {
     favoriteStore.reset()
+    // 申请服务端匿名身份：游客会话按身份隔离并带 TTL，游客之间互不可见
+    try {
+      await ensureGuestSession()
+    } catch {
+      /* 匿名身份申请失败时降级为纯本地体验，助教问答不可落库 */
+    }
     userStore.setGuestSession()
     return userStore.profile
   }

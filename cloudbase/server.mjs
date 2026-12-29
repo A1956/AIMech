@@ -44,6 +44,26 @@ const getPg = async () => {
   return pg
 }
 
+// 定期清理过期游客会话及其消息：查询侧同时过滤，保证过期数据对外不可见
+const cleanupGuestSessions = async () => {
+  if (!pgEnabled) return
+  try {
+    const store = await getPg()
+    const { list } = await store.listRows('conversations', {})
+    for (const row of list) {
+      if (!isGuestSessionRow(row) || !isExpiredSession(row)) continue
+      const msgs = await store.listRows('messages', { conversationId: String(row.id) })
+      for (const msg of msgs.list) await store.deleteRow('messages', msg.id)
+      await store.deleteRow('conversations', row.id)
+      console.log(`[guest:cleanup] 已清理过期游客会话 ${row.id}`)
+    }
+  } catch (err) {
+    console.error('[guest:cleanup]', err.message)
+  }
+}
+const guestCleanupTimer = setInterval(cleanupGuestSessions, 15 * 60 * 1000)
+guestCleanupTimer.unref?.()
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -137,10 +157,65 @@ const getCookie = (req, name) => {
 }
 const getAuth = (req) => verifyJwt(getCookie(req, 'bio_token'))
 
+// ---------- 游客匿名会话：随机身份 + 会话 TTL + 归属隔离 ----------
+// 游客不落账号与口令，仅持有服务端签发的随机匿名身份；会话数据带 expiresAt，到期即不可见并被清理
+const GUEST_SESSION_TTL = Math.min(Math.max(Number(process.env.GUEST_SESSION_TTL_HOURS) || 24, 1), 168) * 3600 * 1000
+const GUEST_SESSION_MAX = 20
+const GUEST_SESSION_WINDOW = 60 * 60 * 1000
+const GUEST_AI_MAX = 6
+const GUEST_AI_WINDOW = 60 * 1000
+const GUEST_SAFETY_MAX = 12
+/** 游客身份仅可访问会话相关集合，避免越权写入积分、订单与学习记录 */
+const GUEST_ALLOWED_COLLECTIONS = new Set(['conversations', 'messages'])
+const guestHits = new Map()
+const guestAiHits = new Map()
+const guestSafetyHits = new Map()
+
+const isGuestAuth = (auth) => Boolean(auth && auth.role === 'guest')
+/** 会话归属：兼容历史数据（仅有 userId、无 owner 字段） */
+const ownerOf = (row) => String(row?.ownerId ?? row?.userId ?? '')
+const isGuestSessionRow = (row) => row?.ownerType === 'guest' || ownerOf(row) === 'guest' || ownerOf(row).startsWith('guest_')
+const isExpiredSession = (row) => {
+  const t = Date.parse(row?.expiresAt || '')
+  return Number.isFinite(t) && t < Date.now()
+}
+const guestExpiry = () => new Date(Date.now() + GUEST_SESSION_TTL).toISOString()
+const ownedBy = (row, auth) => ownerOf(row) === String(auth?.sub ?? '')
+
+/** 滑动窗口限流：同一 IP 的游客会话与 AI 调用计数，防止换身份绕过 */
+const ipWindowOk = (map, key, max, window) => {
+  const now = Date.now()
+  const list = (map.get(key) || []).filter((t) => now - t < window)
+  if (list.length >= max) {
+    map.set(key, list)
+    return false
+  }
+  list.push(now)
+  map.set(key, list)
+  if (map.size > 5000) {
+    for (const [k, v] of map) if (!v.some((t) => now - t < window)) map.delete(k)
+  }
+  return true
+}
+const guestSessionAllowed = (req) => ipWindowOk(guestHits, clientIp(req), GUEST_SESSION_MAX, GUEST_SESSION_WINDOW)
+const guestAiAllowed = (req) => ipWindowOk(guestAiHits, clientIp(req), GUEST_AI_MAX, GUEST_AI_WINDOW)
+const guestSafetyAllowed = (req) => ipWindowOk(guestSafetyHits, clientIp(req), GUEST_SAFETY_MAX, GUEST_AI_WINDOW)
+
 // 授权闸门：写操作（POST/PATCH/PUT/DELETE）与 users 集合读取必须带有效登录态；其余读公开
+// 游客身份（role=guest）仅放行会话集合，且只能读写本人数据
 const authorize = (req, collection, method) => {
   const isRead = method === 'GET' || method === 'HEAD'
   const auth = getAuth(req)
+  if (isGuestAuth(auth)) {
+    if (!GUEST_ALLOWED_COLLECTIONS.has(collection)) {
+      return { ok: false, auth, status: 403, message: '游客身份无权访问该资源' }
+    }
+    return { ok: true, auth, guest: true }
+  }
+  // 会话数据不再匿名可读，避免跨游客、跨学生互相串看问答
+  if (!auth && (collection === 'conversations' || collection === 'messages')) {
+    return { ok: false, auth: null, message: '请先登录' }
+  }
   if (isRead && collection !== 'users') return { ok: true, auth }
   if (!auth) return { ok: false, auth: null }
   return { ok: true, auth }
@@ -212,6 +287,76 @@ const checkCaptcha = (id, answer) => {
 // ---------- 注册 ----------
 const authCookie = (token) =>
   `bio_token=${token}; HttpOnly; Path=/; Max-Age=604800; SameSite=Lax${process.env.COOKIE_SECURE === '0' ? '' : '; Secure'}`
+
+// 游客匿名会话：签发随机身份的短期令牌（HttpOnly Cookie）；已有游客身份则复用，避免刷新即丢会话
+const handleGuestSession = (req, res) => {
+  const current = getAuth(req)
+  if (isGuestAuth(current)) {
+    return json(res, 200, { id: String(current.sub), role: 'guest', isGuest: true, reused: true })
+  }
+  if (!guestSessionAllowed(req)) {
+    return json(res, 429, { message: '游客会话创建过于频繁，请稍后再试' }, { 'Retry-After': '600' })
+  }
+  const sub = `guest_${crypto.randomBytes(12).toString('hex')}`
+  const token = signJwt({ sub, role: 'guest', scope: 'guest' })
+  return json(res, 201, { id: sub, role: 'guest', isGuest: true, reused: false }, { 'Set-Cookie': authCookie(token) })
+}
+
+/**
+ * 游客会话集合读写：仅限本人数据，过期会话不可见；归属字段由服务端写入，客户端不可伪造。
+ * adapters 屏蔽 pg 与 mock 两种存储差异。
+ */
+const guestCollectionHandler = async (adapters, req, res, collection, id, auth) => {
+  const sub = String(auth.sub)
+  if (req.method === 'GET' && !id) {
+    const rows = await adapters.list(collection)
+    const list = rows.filter((row) => ownedBy(row, auth) && !isExpiredSession(row)).map(scrub)
+    return json(res, 200, list, { 'X-Total-Count': String(list.length) })
+  }
+  if (req.method === 'GET' && id) {
+    const row = await adapters.get(collection, id)
+    if (!row || !ownedBy(row, auth) || isExpiredSession(row)) return json(res, 404, { message: 'not found' })
+    return json(res, 200, scrub(row))
+  }
+  if (req.method === 'POST') {
+    const body = stripProtected(await readBody(req), auth, collection)
+    if (body.id == null) body.id = Date.now()
+    if (collection === 'conversations') {
+      body.ownerType = 'guest'
+      body.ownerId = sub
+      body.userId = sub
+      body.expiresAt = guestExpiry()
+    } else {
+      // 消息只能挂在自己名下的会话下，避免向他人会话注入内容
+      const conv = await adapters.get('conversations', body.conversationId)
+      if (!conv || !ownedBy(conv, auth)) return json(res, 403, { message: '无权写入该会话' })
+      body.ownerType = 'guest'
+      body.ownerId = sub
+    }
+    await adapters.insert(collection, body)
+    return json(res, 201, scrub(body))
+  }
+  if ((req.method === 'PATCH' || req.method === 'PUT') && id) {
+    const row = await adapters.get(collection, id)
+    if (!row || !ownedBy(row, auth)) return json(res, 404, { message: 'not found' })
+    const body = stripProtected(await readBody(req), auth, collection)
+    // 归属与有效期由服务端维护，客户端不可改写
+    delete body.ownerType
+    delete body.ownerId
+    delete body.expiresAt
+    delete body.userId
+    const next = { ...row, ...body, id: row.id }
+    await adapters.patch(collection, id, next)
+    return json(res, 200, scrub(next))
+  }
+  if (req.method === 'DELETE' && id) {
+    const row = await adapters.get(collection, id)
+    if (!row || !ownedBy(row, auth)) return json(res, 404, { message: 'not found' })
+    await adapters.remove(collection, id)
+    return json(res, 200, {})
+  }
+  return json(res, 405, { message: 'method not allowed' })
+}
 const REG_USERNAME = /^[A-Za-z0-9_]{3,20}$/
 const REG_MAX = 10
 const REG_WINDOW = 60 * 60 * 1000
@@ -328,6 +473,7 @@ const handlePgApi = async (req, res, url) => {
 
   if (parts.join('/') === 'api/health') return json(res, 200, { ok: true, ts: Date.now(), db: dataMode })
   if (parts.join('/') === 'api/auth/captcha' && req.method === 'GET') return json(res, 200, makeCaptcha())
+  if (parts.join('/') === 'api/auth/guest' && req.method === 'POST') return handleGuestSession(req, res)
 
   if (parts.join('/') === 'api/auth/login' && req.method === 'POST') {
     const body = await readBody(req)
@@ -377,8 +523,24 @@ const handlePgApi = async (req, res, url) => {
   if (!collection) return json(res, 404, { message: 'not found' })
   if (!store.TABLES[collection]) return json(res, 404, { message: `未知集合 ${collection}` })
   const gate = authorize(req, collection, req.method)
-  if (!gate.ok) return json(res, 401, { message: '请先登录' })
+  if (!gate.ok) return json(res, gate.status || 401, { message: gate.message || '请先登录' })
   const auth = gate.auth
+  if (gate.guest) {
+    return guestCollectionHandler(
+      {
+        list: async (c) => (await store.listRows(c, {})).list,
+        get: (c, rowId) => store.getRow(c, rowId),
+        insert: (c, doc) => store.insertRow(c, doc),
+        patch: (c, rowId, doc) => store.patchRow(c, rowId, doc),
+        remove: (c, rowId) => store.deleteRow(c, rowId),
+      },
+      req,
+      res,
+      collection,
+      id,
+      auth,
+    )
+  }
   const query = Object.fromEntries(url.searchParams.entries())
 
   if (req.method === 'GET' && !id) {
@@ -419,6 +581,7 @@ const handleMockApi = async (req, res, url) => {
   const parts = url.pathname.split('/').filter(Boolean)
   if (parts.join('/') === 'api/health') return json(res, 200, { ok: true, ts: Date.now(), db: 'mock' })
   if (parts.join('/') === 'api/auth/captcha' && req.method === 'GET') return json(res, 200, makeCaptcha())
+  if (parts.join('/') === 'api/auth/guest' && req.method === 'POST') return handleGuestSession(req, res)
   const mock = loadMock()
   // 降级模式同样支持 /api/auth/login（bcrypt 校验哈希，不存明文）
   if (parts.join('/') === 'api/auth/login' && req.method === 'POST') {
@@ -462,10 +625,34 @@ const handleMockApi = async (req, res, url) => {
   const collection = parts[1]
   if (!collection || !Array.isArray(mock[collection])) return json(res, 404, { message: 'not found' })
   const gate = authorize(req, collection, req.method)
-  if (!gate.ok) return json(res, 401, { message: '请先登录' })
+  if (!gate.ok) return json(res, gate.status || 401, { message: gate.message || '请先登录' })
   const auth = gate.auth
   const rows = mock[collection]
   const id = parts[2]
+  if (gate.guest) {
+    return guestCollectionHandler(
+      {
+        list: async (c) => mock[c] || [],
+        get: async (c, rowId) => (mock[c] || []).find((r) => looseEq(r.id, rowId)) || null,
+        insert: async (c, doc) => {
+          mock[c].push(doc)
+        },
+        patch: async (c, rowId, doc) => {
+          const index = (mock[c] || []).findIndex((r) => looseEq(r.id, rowId))
+          if (index >= 0) mock[c][index] = doc
+        },
+        remove: async (c, rowId) => {
+          const index = (mock[c] || []).findIndex((r) => looseEq(r.id, rowId))
+          if (index >= 0) mock[c].splice(index, 1)
+        },
+      },
+      req,
+      res,
+      collection,
+      id,
+      auth,
+    )
+  }
 
   if (req.method === 'GET' && !id) {
     const list = applyQuery(rows.map(scrub), url.searchParams)
@@ -631,6 +818,10 @@ const handleSafetyPrecheck = async (req, res) => {
   const auth = getAuth(req)
   if (!auth) return json(res, 401, { code: 'auth', message: '请先登录' })
   if (!AI_KEY) return json(res, 503, { code: 'ai_not_configured', message: 'AI 服务未配置' })
+  // 游客身份额外按 IP 限流，防止反复申请匿名身份绕过预检额度
+  if (isGuestAuth(auth) && !guestSafetyAllowed(req)) {
+    return json(res, 429, { code: 'rate_limited', message: '游客请求过于频繁，请稍后再试' }, { 'Retry-After': '60' })
+  }
   if (!safetyRateOk(`s${auth.sub}`)) {
     return json(res, 429, { code: 'rate_limited', message: '安全预检请求过于频繁，请稍后再试' }, { 'Retry-After': '60' })
   }
@@ -749,6 +940,10 @@ const handleAiProxy = async (req, res, kind) => {
   const auth = getAuth(req)
   if (!auth) return json(res, 401, { message: '请先登录' })
   if (!AI_KEY) return json(res, 503, { message: 'AI 服务未配置' })
+  // 游客身份额外按 IP 限流，防止反复申请匿名身份绕过单身份额度
+  if (isGuestAuth(auth) && !guestAiAllowed(req)) {
+    return json(res, 429, { message: '游客提问过于频繁，请稍后再试' }, { 'Retry-After': '60' })
+  }
   if (!aiRateOk(`u${auth.sub}`, isVision ? 3 : 1)) {
     return json(res, 429, { message: 'AI 提问过于频繁，请稍后再试' }, { 'Retry-After': '60' })
   }

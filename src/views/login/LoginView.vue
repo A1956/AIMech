@@ -270,7 +270,7 @@ const enterAsGuest = async () => {
   if (loading.value) return
   loading.value = true
   try {
-    guestLogin()
+    await guestLogin()
     const queried = typeof route.query.redirect === 'string' ? route.query.redirect : ''
     const redirect = queried && !queried.startsWith('/learn/admin') ? queried : '/learn/tutor'
     await router.replace(redirect)

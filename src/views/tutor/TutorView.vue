@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Delete, Headset, Microphone, Mute, Picture, Plus, Promotion, VideoPause } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchCases } from '@/api/case'
+import { ensureGuestSession } from '@/api/auth'
 import { precheckTutorInput } from '@/api/safety'
 import {
   createConversation,
@@ -15,7 +16,6 @@ import {
 } from '@/api/chat'
 import CaseRefCard from '@/components/business/CaseRefCard.vue'
 import MechModel3D from '@/components/three/MechModel3D.vue'
-import SmartIcon from '@/components/common/SmartIcon.vue'
 import StateView from '@/components/common/StateView.vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
@@ -247,7 +247,13 @@ const scrollBottom = async () => {
 }
 
 const loadConversations = async () => {
-  conversations.value = await fetchConversations(profile.value.id)
+  try {
+    conversations.value = await fetchConversations(profile.value.id)
+  } catch (err) {
+    // 游客无有效匿名身份时按空会话处理，不阻断助教可用性
+    if (!isGuest.value) throw err
+    conversations.value = []
+  }
   if (!activeId.value && conversations.value.length) {
     activeId.value = conversations.value[0].id
   }
@@ -273,6 +279,8 @@ const bootstrap = async () => {
   try {
     const caseRes = await fetchCases()
     cases.value = caseRes.list
+    // 游客先确保匿名身份（服务端按身份隔离会话并带 TTL），再拉取本人会话
+    if (isGuest.value) await ensureGuestSession().catch(() => null)
     await loadConversations()
     await loadMessages()
   } catch (err) {
@@ -339,15 +347,35 @@ const clearAllSessions = async () => {
 const ensureConversation = async (question) => {
   if (activeId.value) return activeId.value
   const now = new Date().toISOString()
-  const created = await createConversation({
+  const payload = {
     userId: profile.value.id,
     title: question.slice(0, 18) || '新的仿生设计问答',
     createdAt: now,
     updatedAt: now,
-  })
-  conversations.value = [created, ...conversations.value]
-  activeId.value = created.id
-  return created.id
+  }
+  try {
+    const created = await createConversation(payload)
+    conversations.value = [created, ...conversations.value]
+    activeId.value = created.id
+    return created.id
+  } catch (err) {
+    // 游客未取得匿名身份时降级为本地会话：问答照常可用，仅不落库
+    if (!isGuest.value) throw err
+    const localId = `guest-local-${Date.now()}`
+    conversations.value = [{ ...payload, id: localId }, ...conversations.value]
+    activeId.value = localId
+    return localId
+  }
+}
+
+/** 消息落库：游客降级会话下失败时仅保留前端气泡，不中断本次问答 */
+const persistMessage = async (payload) => {
+  try {
+    return await createMessage(payload)
+  } catch (err) {
+    if (!isGuest.value) throw err
+    return { ...payload, id: `tmp-local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }
+  }
 }
 
 /** 不可变更新临时助手气泡，避免被并发 loadMessages 冲掉后找不到引用 */
@@ -571,7 +599,7 @@ const send = async (preset = '', options = {}) => {
     await scrollBottom()
     if (undoState?.cancelled) return
 
-    const userMsg = await createMessage({
+    const userMsg = await persistMessage({
       conversationId,
       role: 'user',
       content: text,
@@ -647,7 +675,7 @@ const send = async (preset = '', options = {}) => {
     if (undoState?.cancelled) return
     patchDraft(draftId, { pending: false })
 
-    const saved = await createMessage({
+    const saved = await persistMessage({
       conversationId,
       role: 'assistant',
       content: reply.content,
@@ -663,7 +691,17 @@ const send = async (preset = '', options = {}) => {
     speakIfEnabled(reply.content)
 
     const title = (text || '图片提问').slice(0, 18)
-    await patchConversation(conversationId, { title, updatedAt: new Date().toISOString() })
+    // 游客降级会话仅存在于前端；改标题失败不中断本次问答
+    if (String(conversationId).startsWith('guest-local-')) {
+      const local = conversations.value.find((item) => item.id === conversationId)
+      if (local) local.title = title
+    } else {
+      try {
+        await patchConversation(conversationId, { title, updatedAt: new Date().toISOString() })
+      } catch (err) {
+        if (!isGuest.value) throw err
+      }
+    }
     await loadConversations()
   } catch (err) {
     cancel()
