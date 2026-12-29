@@ -21,7 +21,6 @@ import { formatDay } from '@/utils/format'
 import {
   LOCKED_DIFFICULTIES,
   POINTS_RULES,
-  calcLevel,
   calcLevelInfo,
   calcRedeemableChatCount,
 } from '@/types/points'

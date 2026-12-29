@@ -176,7 +176,8 @@ export const aggregateHotWrongQuestions = (attempts = [], questions = []) => {
   const counter = new Map()
 
   attempts.forEach((attempt) => {
-    ;(attempt.wrongQuestionIds || []).forEach((qid) => {
+    const wrongIds = attempt.wrongQuestionIds || []
+    wrongIds.forEach((qid) => {
       const prev = counter.get(qid) || {
         questionId: qid,
         wrongCount: 0,

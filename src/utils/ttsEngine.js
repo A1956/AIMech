@@ -7,8 +7,8 @@
 
 const stripForSpeech = (text = '') =>
   String(text)
-    .replace(/[（(]远程失败，已回退本地[）)]/g, '')
-    .replace(/[`*_#>\[\]()]/g, '')
+    .replace(/[`*_#>[\]()]/g, '')
+    .replace(/[`*_#>[\]]()]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 
