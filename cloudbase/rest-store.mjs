@@ -89,8 +89,8 @@ const SAFE_VALUE = /^[A-Za-z0-9_.:@~%+-]{1,200}$/
 const USER_COLUMNS = new Set(['username', 'role', 'password_hash'])
 
 /**
- * 生成 Data API 查询串。
- * @returns {string} 以 '?' 开头的查询串；无可下推条件时返回 ''
+ * 生成 Data API 过滤查询串（不含前导分隔符）。
+ * @returns {string} 形如 'data->>field=eq.x&...'；无可下推条件时返回 ''
  */
 const buildFilterQuery = (meta, query) => {
   const parts = []
@@ -114,7 +114,7 @@ const buildFilterQuery = (meta, query) => {
     // 其余字段在 data jsonb 内：->> 取文本形式，与 Node 侧 String() 比较一致
     parts.push(`data->>${key}=eq.${encodeURIComponent(value)}`)
   }
-  return parts.length ? `?${parts.join('&')}` : ''
+  return parts.join('&')
 }
 
 /** 解析 Content-Range 头，取命中总条数 */
@@ -129,9 +129,10 @@ export const listRows = async (collection, query = {}) => {
   const meta = TABLES[collection]
   if (!meta) return { list: [], total: 0 }
   const filterQuery = buildFilterQuery(meta, query)
+  const queryString = filterQuery ? `?select=*&${filterQuery}` : '?select=*'
   let payload
   try {
-    payload = await req('GET', `/${meta.table}?select=*${filterQuery}`, undefined, { Prefer: 'count=exact' })
+    payload = await req('GET', `/${meta.table}${queryString}`, undefined, { Prefer: 'count=exact' })
   } catch (err) {
     // 下推查询被 Data API 拒绝（如取值越界）：回退到全表拉取，功能不中断
     if (!filterQuery) throw err
