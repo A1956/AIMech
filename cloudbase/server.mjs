@@ -2,6 +2,7 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { screenInput, safetyMessage } from './safety.mjs'
 
@@ -51,10 +52,13 @@ const cleanupGuestSessions = async () => {
     const store = await getPg()
     const { list } = await store.listRows('conversations', {})
     for (const row of list) {
-      if (!isGuestSessionRow(row) || !isExpiredSession(row)) continue
+      // 只清理服务端写入的游客会话：ownerType/ownerId 已剥离客户端写入，普通用户无法伪造
+      const ownerId = String(row?.ownerId || '')
+      if (row?.ownerType !== 'guest' || !ownerId.startsWith('guest_') || !isExpiredSession(row)) continue
       const msgs = await store.listRows('messages', { conversationId: String(row.id) })
       for (const msg of msgs.list) await store.deleteRow('messages', msg.id)
       await store.deleteRow('conversations', row.id)
+      invalidateConversationCache(row.id)
       console.log(`[guest:cleanup] 已清理过期游客会话 ${row.id}`)
     }
   } catch (err) {
@@ -119,9 +123,9 @@ const readBody = (req, maxBytes = 2 * 1024 * 1024) =>
 // ---------- 轻量 JWT（HS256，避免额外依赖） ----------
 const b64url = (buf) => Buffer.from(buf).toString('base64url')
 const hmacSha = (data) => crypto.createHmac('sha256', JWT_KEY).update(data).digest('base64url')
-const signJwt = (payload) => {
+const signJwt = (payload, ttl = 7 * 86400) => {
   const h = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const p = b64url(JSON.stringify({ ...payload, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 7 * 86400 }))
+  const p = b64url(JSON.stringify({ ...payload, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + ttl }))
   const s = hmacSha(`${h}.${p}`)
   return `${h}.${p}.${s}`
 }
@@ -160,16 +164,28 @@ const getAuth = (req) => verifyJwt(getCookie(req, 'bio_token'))
 // ---------- 游客匿名会话：随机身份 + 会话 TTL + 归属隔离 ----------
 // 游客不落账号与口令，仅持有服务端签发的随机匿名身份；会话数据带 expiresAt，到期即不可见并被清理
 const GUEST_SESSION_TTL = Math.min(Math.max(Number(process.env.GUEST_SESSION_TTL_HOURS) || 24, 1), 168) * 3600 * 1000
-const GUEST_SESSION_MAX = 20
+const GUEST_SESSION_MAX = 10
 const GUEST_SESSION_WINDOW = 60 * 60 * 1000
 const GUEST_AI_MAX = 6
 const GUEST_AI_WINDOW = 60 * 1000
 const GUEST_SAFETY_MAX = 12
+/** 单个游客身份的每日问答上限：即使可反复申请新身份，单个身份的额度仍受控 */
+const GUEST_AI_DAILY_MAX = 10
+const GUEST_AI_DAY_WINDOW = 24 * 3600 * 1000
+/** 边缘节点兜底额度：网关会原样透传客户端 X-Forwarded-For，XFF 维度可被伪造，故用不可伪造的节点地址兜底 */
+const GUEST_EDGE_SESSION_MAX = 200
+const GUEST_EDGE_AI_MAX = 120
+const GUEST_EDGE_SAFETY_MAX = 240
+/** 单个游客身份的写入配额，防止同一身份无限堆积会话与消息 */
+const GUEST_WRITE_MAX = 20
+const GUEST_WRITE_WINDOW = 60 * 60 * 1000
 /** 游客身份仅可访问会话相关集合，避免越权写入积分、订单与学习记录 */
 const GUEST_ALLOWED_COLLECTIONS = new Set(['conversations', 'messages'])
 const guestHits = new Map()
 const guestAiHits = new Map()
 const guestSafetyHits = new Map()
+const guestWriteHits = new Map()
+const guestAiDailyHits = new Map()
 
 const isGuestAuth = (auth) => Boolean(auth && auth.role === 'guest')
 /** 会话归属：兼容历史数据（仅有 userId、无 owner 字段） */
@@ -181,8 +197,88 @@ const isExpiredSession = (row) => {
 }
 const guestExpiry = () => new Date(Date.now() + GUEST_SESSION_TTL).toISOString()
 const ownedBy = (row, auth) => ownerOf(row) === String(auth?.sub ?? '')
+/** 正式用户可见性：游客会话一律不可见；教师读取消息用于学情分析，其余仅限本人 */
+const visibleToRequester = (row, auth, collection) => {
+  if (isGuestSessionRow(row)) return false
+  if (auth?.role === 'teacher' && collection === 'messages') return true
+  return ownedBy(row, auth)
+}
+/** 消息可见性：归属以父会话为准（历史消息行本身不带归属字段），游客会话对正式用户一律不可见 */
+const messageVisible = (message, convMap, auth) => {
+  const conv = convMap.get(String(message?.conversationId))
+  if (!conv) return false
+  if (isGuestSessionRow(conv)) return false
+  if (auth?.role === 'teacher') return true
+  return ownedBy(conv, auth)
+}
 
-/** 滑动窗口限流：同一 IP 的游客会话与 AI 调用计数，防止换身份绕过 */
+// ---------- 会话归属缓存 ----------
+// 归属校验需要读取父会话行；短 TTL 缓存 + 写后失效，避免每次读消息都额外打一次数据库
+const CONV_CACHE_TTL = 5000
+const convCache = new Map()
+const convCacheGet = (id) => {
+  const hit = convCache.get(String(id))
+  if (!hit) return undefined
+  if (Date.now() - hit.ts > CONV_CACHE_TTL) {
+    convCache.delete(String(id))
+    return undefined
+  }
+  return hit.row
+}
+const convCacheSet = (id, row) => {
+  if (convCache.size > 500) convCache.clear()
+  convCache.set(String(id), { row, ts: Date.now() })
+}
+/** 写操作后失效对应会话（id 省略时清空全部） */
+const invalidateConversationCache = (id) => {
+  if (id === undefined || id === null) convCache.clear()
+  else convCache.delete(String(id))
+}
+/** 单个会话行（带缓存）；归属与有效期在会话创建后不再变化，短缓存不会放宽校验 */
+const getConversationRow = async (src, id) => {
+  const key = String(id)
+  const hit = convCacheGet(key)
+  if (hit !== undefined) return hit
+  const row = await src.getRow(id)
+  if (row) convCacheSet(key, row)
+  return row || null
+}
+/** 批量解析父会话：命中缓存直接复用，缺失少时并行单查，缺失多时整表拉取一次 */
+const resolveConversationRows = async (src, ids) => {
+  const map = new Map()
+  const missing = []
+  for (const raw of ids || []) {
+    const id = String(raw ?? '')
+    if (!id || map.has(id)) continue
+    const hit = convCacheGet(id)
+    if (hit !== undefined) {
+      map.set(id, hit)
+      continue
+    }
+    missing.push(id)
+  }
+  if (!missing.length) return map
+  if (missing.length <= 8) {
+    const rows = await Promise.all(missing.map((id) => getConversationRow(src, id)))
+    missing.forEach((id, i) => {
+      if (rows[i]) map.set(id, rows[i])
+    })
+    return map
+  }
+  const list = await src.listAll()
+  for (const row of list || []) {
+    convCacheSet(String(row.id), row)
+    map.set(String(row.id), row)
+  }
+  return map
+}
+/** 会话读取源：pg/rest 走数据库，mock 走内存；两者共用同一份归属缓存 */
+const conversationSource = (store) => ({
+  getRow: (id) => store.getRow('conversations', id),
+  listAll: async () => (await store.listRows('conversations', {})).list,
+})
+
+/** 滑动窗口限流：同一 IP / 身份的游客调用计数，防止换身份绕过 */
 const ipWindowOk = (map, key, max, window) => {
   const now = Date.now()
   const list = (map.get(key) || []).filter((t) => now - t < window)
@@ -192,14 +288,26 @@ const ipWindowOk = (map, key, max, window) => {
   }
   list.push(now)
   map.set(key, list)
-  if (map.size > 5000) {
+  if (map.size > 20000) map.clear()
+  else if (map.size > 5000) {
     for (const [k, v] of map) if (!v.some((t) => now - t < window)) map.delete(k)
   }
   return true
 }
-const guestSessionAllowed = (req) => ipWindowOk(guestHits, clientIp(req), GUEST_SESSION_MAX, GUEST_SESSION_WINDOW)
-const guestAiAllowed = (req) => ipWindowOk(guestAiHits, clientIp(req), GUEST_AI_MAX, GUEST_AI_WINDOW)
-const guestSafetyAllowed = (req) => ipWindowOk(guestSafetyHits, clientIp(req), GUEST_SAFETY_MAX, GUEST_AI_WINDOW)
+/** IP 维度限流叠加不可伪造的边缘节点维度，即便 XFF 被伪造也无法无限放大 */
+const guestSessionAllowed = (req) =>
+  ipWindowOk(guestHits, clientIp(req), GUEST_SESSION_MAX, GUEST_SESSION_WINDOW) &&
+  ipWindowOk(guestHits, `edge:${edgeIp(req)}`, GUEST_EDGE_SESSION_MAX, GUEST_SESSION_WINDOW)
+const guestAiAllowed = (req, auth) =>
+  ipWindowOk(guestAiHits, clientIp(req), GUEST_AI_MAX, GUEST_AI_WINDOW) &&
+  ipWindowOk(guestAiHits, `edge:${edgeIp(req)}`, GUEST_EDGE_AI_MAX, GUEST_AI_WINDOW) &&
+  ipWindowOk(guestAiDailyHits, String(auth?.sub ?? ''), GUEST_AI_DAILY_MAX, GUEST_AI_DAY_WINDOW)
+const guestSafetyAllowed = (req) =>
+  ipWindowOk(guestSafetyHits, clientIp(req), GUEST_SAFETY_MAX, GUEST_AI_WINDOW) &&
+  ipWindowOk(guestSafetyHits, `edge:${edgeIp(req)}`, GUEST_EDGE_SAFETY_MAX, GUEST_AI_WINDOW)
+/** 单个游客身份的写入配额 */
+const guestWriteAllowed = (auth) =>
+  ipWindowOk(guestWriteHits, String(auth?.sub ?? ''), GUEST_WRITE_MAX, GUEST_WRITE_WINDOW)
 
 // 授权闸门：写操作（POST/PATCH/PUT/DELETE）与 users 集合读取必须带有效登录态；其余读公开
 // 游客身份（role=guest）仅放行会话集合，且只能读写本人数据
@@ -221,12 +329,22 @@ const authorize = (req, collection, method) => {
   return { ok: true, auth }
 }
 
-// 写入侧字段白名单：password/password_hash 永不可写；role 仅 admin 可写
+// 写入侧字段白名单：password/password_hash 永不可写；role 仅 messages（对话角色）与 users（管理员）可写
 const stripProtected = (body, auth, collection) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return {}
   delete body.password
   delete body.password_hash
-  if (collection === 'users' && auth?.role !== 'admin') delete body.role
+  if (collection === 'users') {
+    if (auth?.role !== 'admin') delete body.role
+  } else if (collection !== 'messages') {
+    delete body.role
+  }
+  // 会话归属与有效期由服务端维护，客户端不可伪造
+  if (collection === 'conversations' || collection === 'messages') {
+    delete body.ownerType
+    delete body.ownerId
+    delete body.expiresAt
+  }
   return body
 }
 
@@ -235,8 +353,17 @@ const loginFails = new Map()
 const RL_MAX = 5
 const RL_WINDOW = 10 * 60 * 1000
 const RL_LOCK = 10 * 60 * 1000
-const clientIp = (req) =>
-  String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown'
+// 客户端来源 IP：X-Forwarded-For 最右侧为可信代理追加的真实来源，左侧项可被客户端伪造
+const clientIp = (req) => {
+  const parts = String(req.headers['x-forwarded-for'] || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (parts.length) return parts[parts.length - 1]
+  return String(req.socket.remoteAddress || 'unknown')
+}
+/** 边缘节点地址：不可被客户端伪造，用作 IP 维度限流的兜底维度 */
+const edgeIp = (req) => String(req.socket.remoteAddress || 'unknown')
 const rlKey = (req, username) => `${clientIp(req)}|${String(username || '').toLowerCase()}`
 const rlBlockedMs = (key) => {
   const e = loginFails.get(key)
@@ -258,6 +385,31 @@ const rlFail = (key) => {
   }
 }
 const rlClean = (key) => loginFails.delete(key)
+
+// 网关会原样透传客户端 X-Forwarded-For，IP 维度可被伪造；账号维度再叠加不可伪造的边缘节点锁定
+const loginEdgeFails = new Map()
+const RL_EDGE_MAX = 20
+const rlEdgeKey = (req, username) => `edge|${edgeIp(req)}|${String(username || '').toLowerCase()}`
+const rlEdgeBlockedMs = (req, username) => {
+  const key = rlEdgeKey(req, username)
+  const e = loginEdgeFails.get(key)
+  if (!e) return 0
+  const now = Date.now()
+  if (e.until && e.until > now) return e.until - now
+  if (now - e.first > RL_WINDOW) loginEdgeFails.delete(key)
+  return 0
+}
+const rlEdgeFail = (req, username) => {
+  const key = rlEdgeKey(req, username)
+  const now = Date.now()
+  const e = loginEdgeFails.get(key) || { n: 0, first: now, until: 0 }
+  if (now - e.first >= RL_WINDOW) { e.n = 0; e.first = now }
+  e.n += 1
+  if (e.n >= RL_EDGE_MAX) { e.until = now + RL_LOCK; e.n = 0; e.first = now }
+  loginEdgeFails.set(key, e)
+  if (loginEdgeFails.size > 5000) loginEdgeFails.clear()
+}
+const rlEdgeClean = (req, username) => loginEdgeFails.delete(rlEdgeKey(req, username))
 
 // ---------- 随机简单计算题验证码（服务端校验，一次性、5 分钟过期） ----------
 const captchas = new Map()
@@ -294,24 +446,39 @@ const handleGuestSession = (req, res) => {
   if (isGuestAuth(current)) {
     return json(res, 200, { id: String(current.sub), role: 'guest', isGuest: true, reused: true })
   }
+  // 已登录的正式用户不得被降级为游客，否则会覆盖其登录态导致后续请求被拒
+  if (current) return json(res, 409, { message: '已登录，无需游客会话' })
   if (!guestSessionAllowed(req)) {
     return json(res, 429, { message: '游客会话创建过于频繁，请稍后再试' }, { 'Retry-After': '600' })
   }
   const sub = `guest_${crypto.randomBytes(12).toString('hex')}`
-  const token = signJwt({ sub, role: 'guest', scope: 'guest' })
+  const token = signJwt({ sub, role: 'guest', scope: 'guest' }, Math.floor(GUEST_SESSION_TTL / 1000))
   return json(res, 201, { id: sub, role: 'guest', isGuest: true, reused: false }, { 'Set-Cookie': authCookie(token) })
 }
 
+/** 会话 id 由服务端生成，避免客户端伪造或抢占他人 id */
+const serverRowId = () => Date.now() * 1000 + crypto.randomInt(0, 1000)
+
 /**
- * 游客会话集合读写：仅限本人数据，过期会话不可见；归属字段由服务端写入，客户端不可伪造。
- * adapters 屏蔽 pg 与 mock 两种存储差异。
+ * 游客会话集合读写：仅限本人数据；过期会话既不可见也不可写；归属与有效期由服务端写入，客户端不可伪造。
+ * adapters 屏蔽 pg 与 mock 两种存储差异；convSrc 提供带缓存的会话读取，避免归属校验额外往返数据库。
  */
-const guestCollectionHandler = async (adapters, req, res, collection, id, auth) => {
+const guestCollectionHandler = async (adapters, req, res, collection, id, auth, query = {}) => {
   const sub = String(auth.sub)
+  // 游客的归属由令牌决定，忽略客户端传入的 userId 等筛选条件
+  const cleanQuery = { ...query }
+  delete cleanQuery.userId
   if (req.method === 'GET' && !id) {
-    const rows = await adapters.list(collection)
-    const list = rows.filter((row) => ownedBy(row, auth) && !isExpiredSession(row)).map(scrub)
-    return json(res, 200, list, { 'X-Total-Count': String(list.length) })
+    const rows = await adapters.list(collection, cleanQuery)
+    let list = rows.filter((row) => !isExpiredSession(row))
+    if (collection === 'messages') {
+      // 消息归属以父会话为准，历史消息行不带归属字段
+      const conv = cleanQuery.conversationId ? await getConversationRow(adapters.convSrc, cleanQuery.conversationId) : null
+      list = conv && ownedBy(conv, auth) ? list.filter((row) => String(row.conversationId) === String(conv.id)) : []
+    } else {
+      list = list.filter((row) => ownedBy(row, auth))
+    }
+    return json(res, 200, list.map(scrub), { 'X-Total-Count': String(list.length) })
   }
   if (req.method === 'GET' && id) {
     const row = await adapters.get(collection, id)
@@ -319,26 +486,33 @@ const guestCollectionHandler = async (adapters, req, res, collection, id, auth) 
     return json(res, 200, scrub(row))
   }
   if (req.method === 'POST') {
+    if (!guestWriteAllowed(auth)) {
+      return json(res, 429, { message: '游客会话写入过于频繁，请稍后再试' }, { 'Retry-After': '600' })
+    }
     const body = stripProtected(await readBody(req), auth, collection)
-    if (body.id == null) body.id = Date.now()
+    body.id = serverRowId()
     if (collection === 'conversations') {
       body.ownerType = 'guest'
       body.ownerId = sub
       body.userId = sub
       body.expiresAt = guestExpiry()
-    } else {
-      // 消息只能挂在自己名下的会话下，避免向他人会话注入内容
-      const conv = await adapters.get('conversations', body.conversationId)
-      if (!conv || !ownedBy(conv, auth)) return json(res, 403, { message: '无权写入该会话' })
-      body.ownerType = 'guest'
-      body.ownerId = sub
+      await adapters.insert(collection, body)
+      convCacheSet(body.id, body)
+      return json(res, 201, scrub(body))
     }
+    // 消息只能挂在自己名下且未过期的会话下，避免向他人会话注入内容
+    const conv = await getConversationRow(adapters.convSrc, body.conversationId)
+    if (!conv || !ownedBy(conv, auth)) return json(res, 403, { message: '无权写入该会话' })
+    if (isExpiredSession(conv)) return json(res, 403, { message: '会话已过期' })
+    body.ownerType = 'guest'
+    body.ownerId = sub
+    body.expiresAt = conv.expiresAt || guestExpiry() // 消息继承父会话有效期
     await adapters.insert(collection, body)
     return json(res, 201, scrub(body))
   }
   if ((req.method === 'PATCH' || req.method === 'PUT') && id) {
     const row = await adapters.get(collection, id)
-    if (!row || !ownedBy(row, auth)) return json(res, 404, { message: 'not found' })
+    if (!row || !ownedBy(row, auth) || isExpiredSession(row)) return json(res, 404, { message: 'not found' })
     const body = stripProtected(await readBody(req), auth, collection)
     // 归属与有效期由服务端维护，客户端不可改写
     delete body.ownerType
@@ -347,12 +521,14 @@ const guestCollectionHandler = async (adapters, req, res, collection, id, auth) 
     delete body.userId
     const next = { ...row, ...body, id: row.id }
     await adapters.patch(collection, id, next)
+    if (collection === 'conversations') convCacheSet(id, next)
     return json(res, 200, scrub(next))
   }
   if (req.method === 'DELETE' && id) {
     const row = await adapters.get(collection, id)
-    if (!row || !ownedBy(row, auth)) return json(res, 404, { message: 'not found' })
+    if (!row || !ownedBy(row, auth) || isExpiredSession(row)) return json(res, 404, { message: 'not found' })
     await adapters.remove(collection, id)
+    if (collection === 'conversations') invalidateConversationCache(id)
     return json(res, 200, {})
   }
   return json(res, 405, { message: 'method not allowed' })
@@ -482,13 +658,16 @@ const handlePgApi = async (req, res, url) => {
     const key = rlKey(req, username)
     const wait = rlBlockedMs(key)
     if (wait) return json(res, 429, { message: `登录尝试过多，请 ${Math.ceil(wait / 60000)} 分钟后再试` }, { 'Retry-After': String(Math.ceil(wait / 1000)) })
+    const edgeWait = rlEdgeBlockedMs(req, username)
+    if (edgeWait) return json(res, 429, { message: `该账号登录失败次数过多，请 ${Math.ceil(edgeWait / 60000)} 分钟后再试` }, { 'Retry-After': String(Math.ceil(edgeWait / 1000)) })
     if (!checkCaptcha(body.captchaId, body.captchaAnswer)) return json(res, 400, { message: '验证码错误或已过期，请刷新后重试' })
     const row = await store.findUserByUsername(String(username))
-    if (!row) { rlFail(key); return json(res, 401, { message: '账号或密码不正确' }) }
+    if (!row) { rlFail(key); rlEdgeFail(req, username); return json(res, 401, { message: '账号或密码不正确' }) }
     const { default: bcrypt } = await import('bcryptjs')
     const ok = await bcrypt.compare(String(password), row.password_hash)
     if (!ok) { rlFail(key); return json(res, 401, { message: '账号或密码不正确' }) }
     rlClean(key)
+    rlEdgeClean(req, username)
     const token = signJwt({ sub: String(row.id), role: row.role })
     const user = scrub({ id: row.id, username: row.username, role: row.role, ...(row.data || {}) })
     return json(res, 200, user, { 'Set-Cookie': authCookie(token) })
@@ -528,49 +707,96 @@ const handlePgApi = async (req, res, url) => {
   if (gate.guest) {
     return guestCollectionHandler(
       {
-        list: async (c) => (await store.listRows(c, {})).list,
+        list: async (c, q) => (await store.listRows(c, q || {})).list,
         get: (c, rowId) => store.getRow(c, rowId),
         insert: (c, doc) => store.insertRow(c, doc),
         patch: (c, rowId, doc) => store.patchRow(c, rowId, doc),
         remove: (c, rowId) => store.deleteRow(c, rowId),
+        convSrc: conversationSource(store),
       },
       req,
       res,
       collection,
       id,
       auth,
+      Object.fromEntries(url.searchParams.entries()),
     )
   }
   const query = Object.fromEntries(url.searchParams.entries())
+  const isSession = collection === 'conversations' || collection === 'messages'
 
   if (req.method === 'GET' && !id) {
     const { list, total } = await store.listRows(collection, query)
-    return json(res, 200, list.map(scrub), { 'X-Total-Count': String(total) })
+    if (!isSession) return json(res, 200, list.map(scrub), { 'X-Total-Count': String(total) })
+    if (collection === 'messages') {
+      // 消息归属以父会话为准，历史消息行本身不带归属字段
+      const convMap = await resolveConversationRows(conversationSource(store), list.map((row) => row.conversationId))
+      const visible = list.filter((row) => messageVisible(row, convMap, auth)).map(scrub)
+      return json(res, 200, visible, { 'X-Total-Count': String(visible.length) })
+    }
+    // 会话数据按归属收敛：游客会话对正式用户不可见，学生仅见本人
+    const visible = list.filter((row) => visibleToRequester(row, auth, collection)).map(scrub)
+    return json(res, 200, visible, { 'X-Total-Count': String(visible.length) })
   }
   if (req.method === 'GET' && id) {
     const row = await store.getRow(collection, id)
-    return row ? json(res, 200, scrub(row)) : json(res, 404, { message: 'not found' })
+    if (!row) return json(res, 404, { message: 'not found' })
+    if (collection === 'messages') {
+      const conv = await getConversationRow(conversationSource(store), row.conversationId)
+      const convMap = new Map(conv ? [[String(conv.id), conv]] : [])
+      if (!messageVisible(row, convMap, auth)) return json(res, 404, { message: 'not found' })
+    } else if (isSession && !visibleToRequester(row, auth, collection)) {      return json(res, 404, { message: 'not found' })
+    }
+    return json(res, 200, scrub(row))
   }
   if (req.method === 'POST') {
     const body = stripProtected(await readBody(req), auth, collection)
-    if (body.id == null) body.id = Date.now()
+    if (body.id == null) body.id = serverRowId()
+    if (isSession) {
+      // 归属由服务端按登录态写入，客户端传入的归属字段已被剥离
+      body.ownerType = 'user'
+      body.ownerId = String(auth.sub)
+      body.userId = String(auth.sub)
+      delete body.expiresAt
+      if (collection === 'messages') {
+        const conv = await getConversationRow(conversationSource(store), body.conversationId)
+        if (!conv || !ownedBy(conv, auth)) return json(res, 403, { message: '无权写入该会话' })
+      }
+    }
     await store.insertRow(collection, body)
+    if (collection === 'conversations') convCacheSet(body.id, body)
     return json(res, 201, scrub(body))
   }
-  if (req.method === 'PATCH' && id) {
+  if ((req.method === 'PATCH' || req.method === 'PUT') && id) {
+    if (isSession) {
+      const current = await store.getRow(collection, id)
+      if (!current || !ownedBy(current, auth)) return json(res, 404, { message: 'not found' })
+    }
     const body = stripProtected(await readBody(req), auth, collection)
+    if (isSession) {
+      body.ownerType = 'user'
+      body.ownerId = String(auth.sub)
+      body.userId = String(auth.sub)
+      delete body.expiresAt
+    }
+    if (req.method === 'PUT') {
+      body.id = id
+      await store.deleteRow(collection, id)
+      await store.insertRow(collection, body)
+      if (collection === 'conversations') convCacheSet(id, body)
+      return json(res, 200, scrub(body))
+    }
     const row = await store.patchRow(collection, id, body)
+    if (collection === 'conversations') convCacheSet(id, row)
     return json(res, 200, scrub(row))
   }
-  if (req.method === 'PUT' && id) {
-    const body = stripProtected(await readBody(req), auth, collection)
-    body.id = id
-    await store.deleteRow(collection, id)
-    await store.insertRow(collection, body)
-    return json(res, 200, scrub(body))
-  }
   if (req.method === 'DELETE' && id) {
+    if (isSession) {
+      const current = await store.getRow(collection, id)
+      if (!current || !ownedBy(current, auth)) return json(res, 404, { message: 'not found' })
+    }
     await store.deleteRow(collection, id)
+    if (collection === 'conversations') invalidateConversationCache(id)
     return json(res, 200, {})
   }
   return json(res, 405, { message: 'method not allowed' })
@@ -601,6 +827,7 @@ const handleMockApi = async (req, res, url) => {
     }
     if (!ok) { rlFail(key); return json(res, 401, { message: '账号或密码不正确' }) }
     rlClean(key)
+    rlEdgeClean(req, username)
     const token = signJwt({ sub: String(row.id), role: row.role })
     return json(res, 200, scrub(row), { 'Set-Cookie': authCookie(token) })
   }
@@ -632,7 +859,7 @@ const handleMockApi = async (req, res, url) => {
   if (gate.guest) {
     return guestCollectionHandler(
       {
-        list: async (c) => mock[c] || [],
+        list: async (c, q) => applyQuery(mock[c] || [], new URLSearchParams(Object.entries(q || {}))),
         get: async (c, rowId) => (mock[c] || []).find((r) => looseEq(r.id, rowId)) || null,
         insert: async (c, doc) => {
           mock[c].push(doc)
@@ -645,40 +872,82 @@ const handleMockApi = async (req, res, url) => {
           const index = (mock[c] || []).findIndex((r) => looseEq(r.id, rowId))
           if (index >= 0) mock[c].splice(index, 1)
         },
+        convSrc: {
+          getRow: async (rowId) => (mock.conversations || []).find((r) => looseEq(r.id, rowId)) || null,
+          listAll: async () => mock.conversations || [],
+        },
       },
       req,
       res,
       collection,
       id,
       auth,
+      Object.fromEntries(url.searchParams.entries()),
     )
   }
 
+  const isSession = collection === 'conversations' || collection === 'messages'
   if (req.method === 'GET' && !id) {
     const list = applyQuery(rows.map(scrub), url.searchParams)
-    return json(res, 200, list, { 'X-Total-Count': String(list.length) })
+    if (!isSession) return json(res, 200, list, { 'X-Total-Count': String(list.length) })
+    if (collection === 'messages') {
+      // 消息归属以父会话为准，历史消息行本身不带归属字段
+      const convMap = new Map((mock.conversations || []).map((c) => [String(c.id), c]))
+      const visible = list.filter((row) => messageVisible(row, convMap, auth))
+      return json(res, 200, visible, { 'X-Total-Count': String(visible.length) })
+    }
+    const visible = list.filter((row) => visibleToRequester(row, auth, collection))
+    return json(res, 200, visible, { 'X-Total-Count': String(visible.length) })
   }
   if (req.method === 'GET' && id) {
     const row = rows.find((r) => looseEq(r.id, id))
-    return row ? json(res, 200, scrub(row)) : json(res, 404, {})
+    if (!row) return json(res, 404, {})
+    if (collection === 'messages') {
+      const convMap = new Map((mock.conversations || []).map((c) => [String(c.id), c]))
+      if (!messageVisible(row, convMap, auth)) return json(res, 404, { message: 'not found' })
+    } else if (isSession && !visibleToRequester(row, auth, collection)) {
+      return json(res, 404, { message: 'not found' })
+    }
+    return json(res, 200, scrub(row))
   }
   if (req.method === 'POST') {
     const body = stripProtected(await readBody(req), auth, collection)
-    if (body.id == null) body.id = Date.now()
+    if (body.id == null) body.id = serverRowId()
+    if (isSession) {
+      body.ownerType = 'user'
+      body.ownerId = String(auth.sub)
+      body.userId = String(auth.sub)
+      delete body.expiresAt
+      if (collection === 'messages') {
+        const conv = (mock.conversations || []).find((r) => looseEq(r.id, body.conversationId))
+        if (!conv || !ownedBy(conv, auth)) return json(res, 403, { message: '无权写入该会话' })
+      }
+    }
     rows.push(body)
+    if (collection === 'conversations') convCacheSet(body.id, body)
     return json(res, 201, scrub(body))
   }
   if ((req.method === 'PATCH' || req.method === 'PUT') && id) {
-    const body = stripProtected(await readBody(req), auth, collection)
     const index = rows.findIndex((r) => looseEq(r.id, id))
     if (index < 0) return json(res, 404, {})
+    if (isSession && !ownedBy(rows[index], auth)) return json(res, 404, { message: 'not found' })
+    const body = stripProtected(await readBody(req), auth, collection)
+    if (isSession) {
+      body.ownerType = 'user'
+      body.ownerId = String(auth.sub)
+      body.userId = String(auth.sub)
+      delete body.expiresAt
+    }
     const next = req.method === 'PUT' ? { ...body, id: rows[index].id } : { ...rows[index], ...body }
     rows[index] = next
+    if (collection === 'conversations') convCacheSet(id, next)
     return json(res, 200, scrub(next))
   }
   if (req.method === 'DELETE' && id) {
     const index = rows.findIndex((r) => looseEq(r.id, id))
+    if (isSession && index >= 0 && !ownedBy(rows[index], auth)) return json(res, 404, { message: 'not found' })
     if (index >= 0) rows.splice(index, 1)
+    if (collection === 'conversations') invalidateConversationCache(id)
     return json(res, 200, {})
   }
   return json(res, 405, { message: 'method not allowed' })
@@ -940,8 +1209,8 @@ const handleAiProxy = async (req, res, kind) => {
   const auth = getAuth(req)
   if (!auth) return json(res, 401, { message: '请先登录' })
   if (!AI_KEY) return json(res, 503, { message: 'AI 服务未配置' })
-  // 游客身份额外按 IP 限流，防止反复申请匿名身份绕过单身份额度
-  if (isGuestAuth(auth) && !guestAiAllowed(req)) {
+  // 游客身份额外按 IP 与边缘节点限流，防止反复申请匿名身份绕过单身份额度
+  if (isGuestAuth(auth) && !guestAiAllowed(req, auth)) {
     return json(res, 429, { message: '游客提问过于频繁，请稍后再试' }, { 'Retry-After': '60' })
   }
   if (!aiRateOk(`u${auth.sub}`, isVision ? 3 : 1)) {
@@ -1067,7 +1336,7 @@ const handleApi = async (req, res, url) => {
   }
 }
 
-const tryStatic = (res, pathname) => {
+const tryStatic = (req, res, pathname) => {
   let rel = decodeURIComponent(pathname)
   if (rel === '/') rel = '/index.html'
   const target = path.normalize(path.join(WEB_DIR, rel))
@@ -1081,6 +1350,23 @@ const tryStatic = (res, pathname) => {
   if (stat.isDirectory()) return false
   const ext = path.extname(target).toLowerCase()
   const cache = /\/assets\/|\/covers\/|\/media\//.test(pathname) ? 'public, max-age=3600' : 'public, max-age=300'
+  // 文本类资源按客户端 Accept-Encoding 就地 gzip：主包约 388KB → 约 100KB，直接改善首屏
+  const compressible = /\.(js|css|html|json|svg|txt|map|xml)$/.test(ext)
+  const acceptsGzip = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''))
+  if (compressible && acceptsGzip && stat.size > 1024) {
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Encoding': 'gzip',
+      Vary: 'Accept-Encoding',
+      'Cache-Control': cache,
+    })
+    const gz = zlib.createGzip({ level: zlib.constants.Z_BEST_COMPRESSION })
+    const stream = fs.createReadStream(target).pipe(gz)
+    stream.on('error', () => res.end())
+    res.on('close', () => stream.destroy())
+    stream.pipe(res)
+    return true
+  }
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Content-Length': stat.size,
@@ -1117,7 +1403,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url)
     if (url.pathname === '/healthz') return json(res, 200, { ok: true })
     if (req.method === 'GET' || req.method === 'HEAD') {
-      if (tryStatic(res, url.pathname)) return
+      if (tryStatic(req, res, url.pathname)) return
       if (path.extname(url.pathname)) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
         return res.end('not found')

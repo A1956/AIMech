@@ -77,14 +77,69 @@ const looseEq = (a, b) => {
   return String(a) === String(b)
 }
 
-/** 与 pg-store 的 listRows 语义一致 */
+// ---------- 服务端过滤下推 ----------
+// 过滤条件先在 Data API 侧命中一批，Node 侧再做一次同样的等值判定：
+// 下推只是「预筛」，最终结果仍以 Node 侧判定为准，保证与改造前逐行一致（宁可多拉，不漏行）。
+
+/** 查询参数名（字段名）必须是安全标识符，避免拼出非法查询串 */
+const SAFE_FIELD = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
+/** 查询值必须是安全字符集：不含空格、逗号、括号、引号、等号等 PostgREST 特殊字符 */
+const SAFE_VALUE = /^[A-Za-z0-9_.:@~%+-]{1,200}$/
+/** users 表把 username/role/password_hash 拆列存放，需走顶层列过滤而非 data->> */
+const USER_COLUMNS = new Set(['username', 'role', 'password_hash'])
+
+/**
+ * 生成 Data API 查询串。
+ * @returns {string} 以 '?' 开头的查询串；无可下推条件时返回 ''
+ */
+const buildFilterQuery = (meta, query) => {
+  const parts = []
+  for (const [key, raw] of Object.entries(query || {})) {
+    if (key.startsWith('_')) continue
+    // 含操作符后缀（如 createdAt.gte）的键在 Node 侧语义与 Data API 不同，不下推
+    if (key.includes('.')) continue
+    if (!SAFE_FIELD.test(key)) continue
+    const value = String(raw ?? '')
+    if (!SAFE_VALUE.test(value)) continue
+    if (key === 'id') {
+      // id 为整型列时只接受纯数字，避免 Data API 因类型不合法返回 400
+      if (meta.idType !== 'text' && !/^\d+$/.test(value)) continue
+      parts.push(`id=eq.${encodeURIComponent(value)}`)
+      continue
+    }
+    if (meta.special === 'users' && USER_COLUMNS.has(key)) {
+      parts.push(`${key}=eq.${encodeURIComponent(value)}`)
+      continue
+    }
+    // 其余字段在 data jsonb 内：->> 取文本形式，与 Node 侧 String() 比较一致
+    parts.push(`data->>${key}=eq.${encodeURIComponent(value)}`)
+  }
+  return parts.length ? `?${parts.join('&')}` : ''
+}
+
+/** 解析 Content-Range 头，取命中总条数 */
+const parseTotal = (contentRange, fallback) => {
+  const total = String(contentRange || '').split('/')[1]
+  const n = Number(total)
+  return Number.isFinite(n) ? n : fallback
+}
+
+/** 与 pg-store 的 listRows 语义一致：过滤下推 + Node 侧复核，total 为命中条数 */
 export const listRows = async (collection, query = {}) => {
   const meta = TABLES[collection]
   if (!meta) return { list: [], total: 0 }
-  const { json } = await req('GET', `/${meta.table}?select=*`)
-  let rows = Array.isArray(json) ? json : []
+  const filterQuery = buildFilterQuery(meta, query)
+  let payload
+  try {
+    payload = await req('GET', `/${meta.table}?select=*${filterQuery}`, undefined, { Prefer: 'count=exact' })
+  } catch (err) {
+    // 下推查询被 Data API 拒绝（如取值越界）：回退到全表拉取，功能不中断
+    if (!filterQuery) throw err
+    payload = await req('GET', `/${meta.table}?select=*`, undefined, { Prefer: 'count=exact' })
+  }
+  const rows = Array.isArray(payload.json) ? payload.json : []
   let list = rows.map((r) => (meta.special === 'users' ? expandUser(r) : (r.data ? { ...r.data, id: r.id } : r)))
-  // 等值过滤
+  // 等值过滤：与改造前完全相同的 looseEq 判定，最终结果不依赖下推是否命中
   for (const [key, raw] of Object.entries(query)) {
     if (key.startsWith('_')) continue
     const field = key.split('.')[0]
@@ -104,7 +159,7 @@ export const listRows = async (collection, query = {}) => {
   }
   const limit = Number(query._limit)
   if (Number.isFinite(limit) && limit > 0) list = list.slice(0, limit)
-  return { list, total: rows.length }
+  return { list, total: parseTotal(payload.headers?.get?.('content-range'), list.length) }
 }
 
 export const getRow = async (collection, id) => {
