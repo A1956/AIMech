@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" stroke="#0E7C86" stroke-width="0.7" opacity="0.18"/>
+    </pattern>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5c86b" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#0E7C86" stop-opacity="0.22"/>
+    </linearGradient>
+    <radialGradient id="globeFill" cx="0.38" cy="0.34" r="0.75">
+      <stop offset="0" stop-color="#0E7C86" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#0B1220" stop-opacity="0.95"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="450" fill="#0B1220"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect x="18" y="18" width="764" height="414" rx="6" fill="none" stroke="#0E7C86" stroke-width="1.4" opacity="0.55"/>
+  <path d="M18 38V18h20M762 18h20v20M18 412v20h20M762 432h20v-20" stroke="#5eead4" stroke-width="2" opacity="0.7"/>
+
+  <!-- Subtle tower timber frame -->
+  <g stroke="#0E7C86" stroke-width="2" opacity="0.24" stroke-linecap="round">
+    <path d="M70 168V392M512 352V392M66 166L160 138 216 166M64 394H214"/>
+    <path d="M82 160V374M530 356V376"/>
+  </g>
+
+  <!-- Header -->
+  <text x="38" y="44" fill="#E6EDF5" font-size="20" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1">SU SONG WATER CLOCK TOWER</text>
+  <text x="38" y="63" fill="#5eead4" font-size="10" font-family="Inter,system-ui,sans-serif" letter-spacing="1.4">WATER POWER - ESCAPEMENT - CONSTANT PULSE - CELESTIAL DRIVE</text>
+
+  <!-- Left clepsydra kettle (water reservoir) -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M106 92Q103 124 114 147L174 147Q185 124 182 92Z" fill="url(#copper)" stroke="#f5c86b" stroke-width="2.6"/>
+    <path d="M109 94Q106 123 116 144" stroke="#f5c86b" stroke-width="1" opacity="0.45"/>
+    <ellipse cx="144" cy="92" rx="38" ry="6.5" fill="#0B1220" stroke="#f5c86b" stroke-width="2.4"/>
+    <path d="M112 111Q123 107 134 111T156 111T176 111" stroke="#5eead4" stroke-width="2"/>
+    <path d="M115 118Q126 114 137 118T176 118" stroke="#5eead4" stroke-width="1" opacity="0.45"/>
+    <!-- Handle and spout -->
+    <path d="M106 100Q92 106 106 124" stroke="#f5c86b" stroke-width="2.2"/>
+    <path d="M138 147V158H204V167" stroke="#f5c86b" stroke-width="4"/>
+    <path d="M138 147V158H204V167" stroke="#0B1220" stroke-width="1.2"/>
+  </g>
+  <text x="144" y="82" text-anchor="middle" fill="#f5c86b" font-size="10.5" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1">CLEPSYDRA</text>
+
+  <!-- Falling water drops -->
+  <path d="M204 172V222" stroke="#5eead4" stroke-width="2" stroke-dasharray="3 7" opacity="0.85"/>
+  <g fill="#5eead4">
+    <circle cx="204" cy="179" r="2.8"/><circle cx="205" cy="193" r="3.2"/><circle cx="203.5" cy="207" r="3.4"/><circle cx="205" cy="220" r="3.8"/>
+  </g>
+  <text x="190" y="200" text-anchor="end" fill="#5eead4" font-size="9.5" font-family="Inter,system-ui,sans-serif" letter-spacing="0.8">WATER</text>
+  <text x="190" y="212" text-anchor="end" fill="#5eead4" font-size="9.5" font-family="Inter,system-ui,sans-serif" letter-spacing="0.8">FLOW</text>
+
+  <!-- Main pivot wheel (shuilun / pivot wheel) -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="295" cy="280" r="119" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 7" opacity="0.28"/>
+    <!-- Spokes -->
+    <g stroke="#38bdf8" stroke-width="3.5">
+      <line x1="313.0" y1="280.0" x2="381.0" y2="280.0"/><line x1="310.6" y1="289.0" x2="369.5" y2="323.0"/>
+      <line x1="304.0" y1="295.6" x2="338.0" y2="354.5"/><line x1="295.0" y1="298.0" x2="295.0" y2="366.0"/>
+      <line x1="286.0" y1="295.6" x2="252.0" y2="354.5"/><line x1="279.4" y1="289.0" x2="220.5" y2="323.0"/>
+      <line x1="277.0" y1="280.0" x2="209.0" y2="280.0"/><line x1="279.4" y1="271.0" x2="220.5" y2="237.0"/>
+      <line x1="286.0" y1="264.4" x2="252.0" y2="205.5"/><line x1="295.0" y1="262.0" x2="295.0" y2="194.0"/>
+      <line x1="304.0" y1="264.4" x2="338.0" y2="205.5"/><line x1="310.6" y1="271.0" x2="369.5" y2="237.0"/>
+    </g>
+    <!-- Double rims -->
+    <circle cx="295" cy="280" r="97" stroke="#38bdf8" stroke-width="3.4" fill="none"/>
+    <circle cx="295" cy="280" r="84" stroke="#38bdf8" stroke-width="2.2" fill="none"/>
+    <circle cx="295" cy="280" r="99.5" stroke="#7BE0AD" stroke-width="1" stroke-dasharray="18 9" opacity="0.4"/>
+    <!-- 24 water scoops -->
+    <g fill="#0B1220" stroke="#5eead4" stroke-width="2.2">
+      <circle cx="295.0" cy="177.0" r="4.6"/><circle cx="321.7" cy="180.5" r="4.6"/><circle cx="346.5" cy="190.8" r="4.6"/>
+      <circle cx="367.8" cy="207.2" r="4.6"/><circle cx="384.2" cy="228.5" r="4.6"/><circle cx="394.5" cy="253.3" r="4.6"/>
+      <circle cx="398.0" cy="280.0" r="4.6"/><circle cx="394.5" cy="306.7" r="4.6"/><circle cx="384.2" cy="331.5" r="4.6"/>
+      <circle cx="367.8" cy="352.8" r="4.6"/><circle cx="346.5" cy="369.2" r="4.6"/><circle cx="321.7" cy="379.5" r="4.6"/>
+      <circle cx="295.0" cy="383.0" r="4.6"/><circle cx="268.3" cy="379.5" r="4.6"/><circle cx="243.5" cy="369.2" r="4.6"/>
+      <circle cx="222.2" cy="352.8" r="4.6"/><circle cx="205.8" cy="331.5" r="4.6"/><circle cx="195.5" cy="306.7" r="4.6"/>
+      <circle cx="192.0" cy="280.0" r="4.6"/><circle cx="195.5" cy="253.3" r="4.6"/><circle cx="205.8" cy="228.5" r="5.5" fill="#f5c86b" stroke="#f5c86b"/>
+      <circle cx="222.2" cy="207.2" r="4.6"/><circle cx="243.5" cy="190.8" r="4.6"/><circle cx="268.3" cy="180.5" r="4.6" fill="#f5c86b"/>
+    </g>
+    <!-- Hub -->
+    <circle cx="295" cy="280" r="18" fill="#0B1220" stroke="#f5c86b" stroke-width="3"/>
+    <circle cx="295" cy="280" r="6" fill="#f5c86b"/>
+    <!-- Rotation arrow -->
+    <path d="M178 338A122 122 0 0 0 232 388" stroke="#5eead4" stroke-width="2.2"/>
+    <path d="M226 379L233 390 220 388" stroke="#5eead4" stroke-width="2.2"/>
+  </g>
+  <text x="48" y="318" fill="#5eead4" font-size="10" font-family="Inter,system-ui,sans-serif" letter-spacing="0.8">WATER SCOOPS</text>
+  <path d="M130 314L192 309" stroke="#5eead4" stroke-width="1" opacity="0.7"/>
+  <text x="48" y="360" fill="#38bdf8" font-size="11" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1">PIVOT WHEEL</text>
+  <path d="M138 356L193 344" stroke="#38bdf8" stroke-width="1" opacity="0.7"/>
+
+  <!-- Escapement: Tianheng balance lever, sky locks, fulcrum -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Fulcrum support post -->
+    <path d="M295 76V119" stroke="#0E7C86" stroke-width="5" opacity="0.6"/>
+    <path d="M284 121L295 107 306 121Z" fill="#0B1220" stroke="#5eead4" stroke-width="2"/>
+    <!-- Rocking motion arrow -->
+    <path d="M262 99Q295 87 332 103" stroke="#5eead4" stroke-width="1.6" stroke-dasharray="4 4"/>
+    <path d="M326 97L334 104 323 106" stroke="#5eead4" stroke-width="1.6"/>
+    <!-- Balance beam -->
+    <path d="M206 127Q300 134 404 142" stroke="#f5c86b" stroke-width="6"/>
+    <path d="M208 125.5Q300 132.5 402 140.5" stroke="#E6EDF5" stroke-width="1.2" opacity="0.65"/>
+    <!-- Left engaged sky lock -->
+    <path d="M258 131V169Q258 179 268 179L272 176" stroke="#f5c86b" stroke-width="3.6"/>
+    <circle cx="258" cy="131" r="3" fill="#0B1220" stroke="#f5c86b" stroke-width="1.5"/>
+    <!-- Right releasing lock (ghost) -->
+    <path d="M324 136V162Q324 168 331 167" stroke="#f5c86b" stroke-width="2.2" stroke-dasharray="4 4" opacity="0.65"/>
+    <!-- Counterweight at right end (Tianquan) -->
+    <path d="M396 141V152" stroke="#f5c86b" stroke-width="2"/>
+    <rect x="386" y="152" width="20" height="22" rx="3" fill="#f5c86b" fill-opacity="0.25" stroke="#f5c86b" stroke-width="2"/>
+    <!-- Fulcrum pin -->
+    <circle cx="295" cy="132" r="5" fill="#0B1220" stroke="#f5c86b" stroke-width="2.2"/>
+  </g>
+  <text x="216" y="86" fill="#f5c86b" font-size="11" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="0.8">ESCAPEMENT</text>
+  <path d="M248 91L262 118" stroke="#f5c86b" stroke-width="1" opacity="0.8"/>
+  <text x="414" y="136" fill="#f5c86b" font-size="9.5" font-family="Inter,system-ui,sans-serif">COUNTERWEIGHT</text>
+  <text x="308" y="119" fill="#5eead4" font-size="9" font-family="Inter,system-ui,sans-serif">PIVOT</text>
+
+  <!-- Pulse drive dashed link from wheel to globe -->
+  <path d="M400 270Q468 252 534 216" stroke="#f5c86b" stroke-width="2" stroke-dasharray="6 6" opacity="0.85"/>
+  <path d="M527 215L536 214 532 222" stroke="#f5c86b" stroke-width="2"/>
+  <text x="468" y="236" text-anchor="middle" fill="#f5c86b" font-size="9.5" font-family="Inter,system-ui,sans-serif" letter-spacing="0.6">PULSE DRIVE</text>
+
+  <!-- Right armillary rings and celestial globe -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Pedestal -->
+    <path d="M606 256L598 326M654 256L662 326M588 326H672" stroke="#0E7C86" stroke-width="4"/>
+    <path d="M600 298H660" stroke="#0E7C86" stroke-width="2.5"/>
+    <!-- Outer rings -->
+    <circle cx="630" cy="188" r="76" stroke="#38bdf8" stroke-width="3" fill="rgba(14,124,134,0.08)"/>
+    <circle cx="630" cy="188" r="67" stroke="#38bdf8" stroke-width="1.2" opacity="0.45"/>
+    <ellipse cx="630" cy="188" rx="93" ry="25" transform="rotate(-24 630 188)" stroke="#5eead4" stroke-width="2.4"/>
+    <ellipse cx="630" cy="188" rx="91" ry="24" transform="rotate(38 630 188)" stroke="#f5c86b" stroke-width="2"/>
+    <ellipse cx="630" cy="188" rx="79" ry="18" stroke="#7BE0AD" stroke-width="1.6" opacity="0.8"/>
+    <!-- Globe -->
+    <circle cx="630" cy="188" r="45" fill="url(#globeFill)" stroke="#7BE0AD" stroke-width="2.6"/>
+    <ellipse cx="630" cy="188" rx="43" ry="13" stroke="#7BE0AD" stroke-width="1.2" opacity="0.75"/>
+    <ellipse cx="630" cy="188" rx="44" ry="29" stroke="#7BE0AD" stroke-width="1" opacity="0.5"/>
+    <ellipse cx="630" cy="188" rx="19" ry="44" transform="rotate(-18 630 188)" stroke="#7BE0AD" stroke-width="1.2" opacity="0.75"/>
+    <!-- Polar axis -->
+    <path d="M602 116L658 260" stroke="#f5c86b" stroke-width="2.2"/>
+    <circle cx="602" cy="116" r="3.5" fill="#f5c86b"/><circle cx="658" cy="260" r="3.5" fill="#f5c86b"/>
+    <!-- Star dots -->
+    <g fill="#E6EDF5" opacity="0.85">
+      <circle cx="618" cy="172" r="1.5"/><circle cx="641" cy="181" r="1.5"/><circle cx="625" cy="204" r="1.5"/><circle cx="646" cy="201" r="1.3"/><circle cx="612" cy="193" r="1.3"/>
+    </g>
+    <!-- Rotation arrow -->
+    <path d="M562 158A84 84 0 0 1 576 124" stroke="#5eead4" stroke-width="1.8"/>
+    <path d="M569 126L578 122 576 132" stroke="#5eead4" stroke-width="1.8"/>
+  </g>
+  <text x="764" y="100" text-anchor="end" fill="#5eead4" font-size="10.5" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="0.8">ARMILLARY RINGS</text>
+  <path d="M706 104L696 124" stroke="#5eead4" stroke-width="1" opacity="0.8"/>
+  <text x="630" y="346" text-anchor="middle" fill="#7BE0AD" font-size="11" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1">CELESTIAL GLOBE</text>
+
+  <!-- Bottom gear train and time-reporting wooden jacks -->
+  <path d="M295 299V388H336" stroke="#5eead4" stroke-width="1.8" stroke-dasharray="5 5" opacity="0.85"/>
+  <g stroke-linecap="round">
+    <!-- Gear 1 -->
+    <circle cx="360" cy="388" r="21" stroke="#38bdf8" stroke-width="8" stroke-dasharray="6 5"/>
+    <circle cx="360" cy="388" r="17" fill="#0B1220" stroke="#38bdf8" stroke-width="2.5"/>
+    <circle cx="360" cy="388" r="5" fill="#38bdf8"/>
+    <!-- Gear 2 -->
+    <circle cx="399" cy="388" r="15" stroke="#5eead4" stroke-width="7" stroke-dasharray="4.8 3.9"/>
+    <circle cx="399" cy="388" r="11.5" fill="#0B1220" stroke="#5eead4" stroke-width="2"/>
+    <circle cx="399" cy="388" r="3.5" fill="#5eead4"/>
+  </g>
+  <path d="M415 388H452" stroke="#5eead4" stroke-width="1.8" stroke-dasharray="5 5" opacity="0.85"/>
+  <text x="380" y="423" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-family="Inter,system-ui,sans-serif" letter-spacing="0.8">GEAR TRAIN</text>
+
+  <!-- Automata pavilion -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M446 352L504 330 562 352Z" fill="rgba(14,124,134,0.18)" stroke="#f5c86b" stroke-width="2"/>
+    <path d="M456 352V412M552 352V412" stroke="#38bdf8" stroke-width="3"/>
+    <path d="M454 354H554" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="444" y="410" width="120" height="7" rx="2" fill="#0E7C86" fill-opacity="0.35" stroke="#38bdf8" stroke-width="1.8"/>
+    <!-- Jack 1 with drumstick -->
+    <circle cx="484" cy="372" r="7" fill="#0B1220" stroke="#f5c86b" stroke-width="2"/>
+    <path d="M477 381H491L493 408H475Z" fill="#f5c86b" fill-opacity="0.2" stroke="#f5c86b" stroke-width="1.8"/>
+    <path d="M491 386L502 377M502 372V380" stroke="#f5c86b" stroke-width="2"/>
+    <!-- Jack 2 holding tablet -->
+    <circle cx="524" cy="372" r="7" fill="#0B1220" stroke="#5eead4" stroke-width="2"/>
+    <path d="M517 381H531L533 408H515Z" fill="#5eead4" fill-opacity="0.18" stroke="#5eead4" stroke-width="1.8"/>
+    <rect x="531" y="379" width="6" height="13" rx="1" fill="#0B1220" stroke="#5eead4" stroke-width="1.5"/>
+    <!-- Drum between jacks -->
+    <ellipse cx="504" cy="396" rx="7" ry="9" fill="#0B1220" stroke="#38bdf8" stroke-width="1.8"/>
+  </g>
+  <text x="504" y="428" text-anchor="middle" fill="#E6EDF5" font-size="9.5" font-family="Inter,system-ui,sans-serif" opacity="0.85" letter-spacing="0.8">REPORTING AUTOMATA</text>
+
+  <!-- Causal chain tags on right bottom -->
+  <g font-family="Inter,system-ui,sans-serif" font-size="9.5" letter-spacing="0.6">
+    <text x="688" y="382" text-anchor="middle" fill="#5eead4">1 WATER</text>
+    <path d="M688 387V394" stroke="#5eead4" stroke-width="1.2"/>
+    <text x="688" y="405" text-anchor="middle" fill="#f5c86b">2 ESCAPEMENT</text>
+    <path d="M688 410V415" stroke="#f5c86b" stroke-width="1.2"/>
+    <text x="688" y="425" text-anchor="middle" fill="#7BE0AD">3 ROTATION</text>
+  </g>
+</svg>

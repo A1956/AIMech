@@ -41,9 +41,12 @@ export const llmConfigHint = () => {
   return '已启用远程 DeepSeek 服务端代理；请求失败时将自动回退本地案例引擎。'
 }
 
+const MECH_BY_ID = new Map(MECH_KNOWLEDGE.map((item) => [item.id, item]))
+
 const scoreCase = (item, question) => {
   const text = question.toLowerCase()
-  const keys = KEYWORDS[item.id] || []
+  const mechKeys = item.mechId ? MECH_BY_ID.get(item.mechId)?.keywords || [] : []
+  const keys = [...(KEYWORDS[item.id] || []), ...mechKeys]
   const keyScore = keys.reduce((sum, key) => sum + (text.includes(key.toLowerCase()) ? 2 : 0), 0)
   const tagScore = (item.tags || []).reduce((sum, tag) => sum + (question.includes(tag) ? 3 : 0), 0)
   const titleScore = question.includes(item.title.slice(0, 4)) ? 3 : 0
@@ -75,12 +78,14 @@ const buildAnswer = (primary, secondary, question = '') => {
 
   return [
     `结论：这个问题更接近「${primary.title}」。`,
-    `生物原型：${primary.bioPrototype}`,
-    `可迁移机理：${primary.principle}`,
-    `机械方案：${primary.structure}`,
+    `${primary.mechId ? '代表器物' : '生物原型'}：${primary.bioPrototype}`,
+    `${primary.mechId ? '机械原理' : '可迁移机理'}：${primary.principle}`,
+    `${primary.mechId ? '结构组成' : '机械方案'}：${primary.structure}`,
     paramLine,
     `工程上可以落到：${(primary.applications || []).slice(0, 2).join('、')}。`,
-    '教学建议：把上述参数写进设计任务的约束和校核项，再拿到参数推荐里用载荷、介质和重量上限核一次。',
+    primary.mechId
+      ? `通俗理解：${primary.plainTalk || '先抓住各构件的运动传递关系，再看它如何把输入变成输出。'}`
+      : '教学建议：把上述参数写进设计任务的约束和校核项，再拿到参数推荐里用载荷、介质和重量上限核一次。',
   ].join('\n') + compare
 }
 

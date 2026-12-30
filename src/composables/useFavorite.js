@@ -22,7 +22,8 @@ export const useFavorite = () => {
       if (current) {
         await removeFavorite(current.id)
         favoriteStore.remove(caseId)
-        await patchCase(caseId, { likes: Math.max(0, Number(caseItem.likes || 0) - 1) })
+        // 收藏计数为次要展示：写 cases 仅限教师/管理员，学生 403 时不影响收藏主流程
+        await patchCase(caseId, { likes: Math.max(0, Number(caseItem.likes || 0) - 1) }).catch(() => {})
         ElMessage.success('已取消收藏')
         return false
       }
@@ -32,7 +33,7 @@ export const useFavorite = () => {
         createdAt: new Date().toISOString(),
       })
       favoriteStore.add(created)
-      await patchCase(caseId, { likes: Number(caseItem.likes || 0) + 1 })
+      await patchCase(caseId, { likes: Number(caseItem.likes || 0) + 1 }).catch(() => {})
       ElMessage.success('已收藏到个人中心')
       return true
     } finally {

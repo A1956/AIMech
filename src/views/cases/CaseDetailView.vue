@@ -29,6 +29,7 @@ let loadSeq = 0
 
 const favorited = computed(() => (item.value ? has(item.value.id) : false))
 const locked = computed(() => (item.value ? isCaseLocked(item.value) : false))
+const isMech = computed(() => Boolean(item.value?.mechId))
 
 /** 相关案例懒加载：滚动接近底部区域时才查询（列表数据走缓存，避免重复请求） */
 const loadRelated = async () => {
@@ -133,6 +134,14 @@ onMounted(load)
           </el-button>
         </PageHeader>
 
+        <el-alert
+          v-if="item.archived"
+          type="info"
+          :closable="false"
+          title="该案例已归档，不再出现在案例库列表中（供历史课程与学习记录查阅）。"
+          class="mb-4"
+        />
+
         <div v-if="locked" class="bio-card mb-5 flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p class="font-semibold text-sand">进阶内容需积分解锁</p>
@@ -169,19 +178,19 @@ onMounted(load)
             </LazyMount>
 
             <section class="bio-card p-5">
-              <h2 class="text-base font-semibold text-accent">生物原型</h2>
+              <h2 class="text-base font-semibold text-accent">{{ isMech ? '器物原型' : '生物原型' }}</h2>
               <p class="mt-2 text-sm leading-7 text-paper/90">
                 {{ locked ? '内容已锁定，请先兑换解锁。' : item.bioPrototype }}
               </p>
             </section>
             <section class="bio-card p-5">
-              <h2 class="text-base font-semibold text-accent">仿生原理</h2>
+              <h2 class="text-base font-semibold text-accent">{{ isMech ? '机械原理' : '仿生原理' }}</h2>
               <p class="mt-2 text-sm leading-7 text-paper/90">
                 {{ locked ? '解锁后可查看完整仿生原理推导。' : item.principle }}
               </p>
             </section>
             <section class="bio-card p-5">
-              <h2 class="text-base font-semibold text-accent">机械结构方案</h2>
+              <h2 class="text-base font-semibold text-accent">{{ isMech ? '结构组成' : '机械结构方案' }}</h2>
               <p class="mt-2 text-sm leading-7 text-paper/90">
                 {{ locked ? '解锁后可查看结构方案细节。' : item.structure }}
               </p>

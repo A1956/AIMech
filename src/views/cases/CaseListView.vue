@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchCases } from '@/api/case'
 import CaseCard from '@/components/business/CaseCard.vue'
 import BackToTop from '@/components/common/BackToTop.vue'
@@ -9,6 +10,20 @@ import StateView from '@/components/common/StateView.vue'
 import { useRevealOnScroll } from '@/composables/useRevealOnScroll'
 import { DIFFICULTIES, SORT_OPTIONS } from '@/types'
 
+const route = useRoute()
+const router = useRouter()
+
+const PAGE_SIZES = [6, 9, 12]
+const DEFAULT_PAGE_SIZE = 6
+const toPositiveInt = (value, fallback) => {
+  const n = Number(Array.isArray(value) ? value[0] : value)
+  return Number.isInteger(n) && n > 0 ? n : fallback
+}
+const readPageSize = (value) => {
+  const n = toPositiveInt(value, DEFAULT_PAGE_SIZE)
+  return PAGE_SIZES.includes(n) ? n : DEFAULT_PAGE_SIZE
+}
+
 const keyword = ref('')
 const tag = ref('')
 const difficulty = ref('')
@@ -16,10 +31,8 @@ const sort = ref('createdAt')
 const allCases = ref([])
 const sourceError = ref('')
 const sourceLoading = ref(true)
-const pageSize = 6
-const visibleCount = ref(pageSize)
-const sentinelRef = ref(null)
-let loadObserver = null
+const page = ref(toPositiveInt(route.query.page, 1))
+const pageSize = ref(readPageSize(route.query.size))
 
 /** 首屏直接挂载/优先出图的卡片数：按网格列数 × 2 行计算，避免首屏出现占位闪烁 */
 const eagerCount = ref(3)
@@ -55,29 +68,23 @@ const filtered = computed(() => {
   return list
 })
 
-const list = computed(() => filtered.value.slice(0, visibleCount.value))
-const hasMore = computed(() => visibleCount.value < filtered.value.length)
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+const list = computed(() => {
+  const maxPage = Math.max(1, Math.ceil(filtered.value.length / pageSize.value))
+  const current = Math.min(page.value, maxPage)
+  return filtered.value.slice((current - 1) * pageSize.value, current * pageSize.value)
+})
 
 const { isVisible, setRevealRef, reset } = useRevealOnScroll(list)
 
-const loadMore = () => {
-  if (!hasMore.value) return
-  visibleCount.value = Math.min(visibleCount.value + pageSize, filtered.value.length)
-}
-
-const setupSentinel = () => {
-  if (loadObserver) {
-    loadObserver.disconnect()
-    loadObserver = null
-  }
-  if (!sentinelRef.value || typeof IntersectionObserver === 'undefined') return
-  loadObserver = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((e) => e.isIntersecting)) loadMore()
-    },
-    { root: null, rootMargin: '120px 0px', threshold: 0 },
-  )
-  loadObserver.observe(sentinelRef.value)
+/** 显式分页只把页码与每页条数写入 URL，默认状态保持 URL 干净 */
+const syncUrl = () => {
+  const query = { ...route.query }
+  if (page.value > 1) query.page = String(page.value)
+  else delete query.page
+  if (pageSize.value !== DEFAULT_PAGE_SIZE) query.size = String(pageSize.value)
+  else delete query.size
+  router.replace({ path: route.path, query }).catch(() => {})
 }
 
 const loadSource = async (force = false) => {
@@ -86,28 +93,44 @@ const loadSource = async (force = false) => {
   try {
     const res = await fetchCases({ _sort: 'createdAt', _order: 'desc' }, { force: force === true })
     allCases.value = res.list
-    visibleCount.value = pageSize
-    reset()
   } catch (err) {
     sourceError.value = err.userMessage || '案例加载失败'
   } finally {
     sourceLoading.value = false
     await nextTick()
-    setupSentinel()
+    reset()
   }
 }
 
-watch([keyword, tag, difficulty, sort], async () => {
-  visibleCount.value = pageSize
-  reset()
-  await nextTick()
-  setupSentinel()
+watch([keyword, tag, difficulty, sort], () => {
+  page.value = 1
 })
 
-watch(hasMore, async () => {
-  await nextTick()
-  setupSentinel()
+watch(pageSize, () => {
+  page.value = 1
 })
+
+// 数据刷新后若当前页超出总页数（如筛选结果减少），自动收敛到最后一页
+watch(totalPages, (max) => {
+  if (page.value > max) page.value = max
+})
+
+watch([page, pageSize], async () => {
+  syncUrl()
+  await nextTick()
+  reset()
+})
+
+// 浏览器前进/后退或外部链接带 ?page=&size= 时同步本地分页状态
+watch(
+  () => route.query,
+  (query) => {
+    const nextPage = toPositiveInt(query.page, 1)
+    const nextSize = readPageSize(query.size)
+    if (nextPage !== page.value) page.value = nextPage
+    if (nextSize !== pageSize.value) pageSize.value = nextSize
+  },
+)
 
 onMounted(() => {
   window.addEventListener('resize', updateEagerCount, { passive: true })
@@ -116,16 +139,12 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', updateEagerCount)
-  if (loadObserver) {
-    loadObserver.disconnect()
-    loadObserver = null
-  }
 })
 </script>
 
 <template>
   <div>
-    <PageHeader title="案例库" subtitle="智慧搜索：按生物原型、仿生机理与工程参数检索；卡片与图片进入视口时按需加载。" />
+    <PageHeader title="案例库" subtitle="智慧搜索：按生物原型、仿生机理、经典机械结构与工程参数检索；显式分页浏览，卡片按需渲染。" />
 
     <div class="bio-card mb-5 p-4">
       <p class="mb-3 text-xs font-medium text-accent">智慧搜索</p>
@@ -171,9 +190,17 @@ onUnmounted(() => {
           </LazyMount>
         </div>
       </div>
-      <div ref="sentinelRef" class="h-8" aria-hidden="true" />
-      <p v-if="hasMore" class="mt-2 text-center text-xs text-mist">继续下滑加载更多…</p>
-      <p v-else-if="list.length" class="mt-2 text-center text-xs text-mist">已显示全部 {{ filtered.length }} 个案例</p>
+      <div v-if="filtered.length" class="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-mist">共 {{ filtered.length }} 个案例 · 第 {{ page }} / {{ totalPages }} 页</p>
+        <el-pagination
+          v-model:current-page="page"
+          v-model:page-size="pageSize"
+          :page-sizes="PAGE_SIZES"
+          :total="filtered.length"
+          layout="sizes, prev, pager, next, jumper"
+          background
+        />
+      </div>
     </StateView>
 
     <BackToTop :threshold="260" />

@@ -247,6 +247,8 @@ export const COVER_OPTIONS = [
   { src: '/covers/lotus.jpg', label: '荷叶自清洁' },
   { src: '/covers/kingfisher.jpg', label: '翠鸟喙形' },
   { src: '/covers/snake.jpg', label: '蛇形运动' },
+  { src: '/covers/waterclock.svg', label: '水运仪象台' },
+  { src: '/covers/fourbar.svg', label: '四杆机构' },
 ]
 
 export const PRESET_TAGS = [
@@ -280,10 +282,14 @@ export const PRESET_TAGS = [
   '运动学',
   '冗余驱动',
   '非结构化环境',
+  '擒纵机构',
+  '连杆机构',
+  '水力驱动',
+  '传统机械',
 ]
 
 export const SUGGESTED_PROMPTS = [
-  '壁虎足靠什么力黏附，剥离角为什么不能随便加大？',
+  '榫卯结构不用一根钉子，为什么还能抗震？',
   '同样要轻，蜂巢夹层和鸟骨中空梁怎么选？',
   '鲨鱼皮沟槽在什么条件下才会减阻？',
   '指南车不靠磁针，它是怎么一直指向南方的？',

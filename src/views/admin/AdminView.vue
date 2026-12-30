@@ -130,7 +130,7 @@ const load = async () => {
       bankRes,
       attemptRes,
     ] = await Promise.all([
-      fetchCases({ _sort: 'id', _order: 'asc' }),
+      fetchCases({ _sort: 'id', _order: 'asc' }, { includeArchived: true }),
       fetchUsers(),
       fetchCourses(),
       fetchQuestionStats(),
@@ -210,6 +210,13 @@ const save = async () => {
       createdAt: editingId.value
         ? cases.value.find((item) => item.id === editingId.value)?.createdAt
         : new Date().toISOString(),
+    }
+    // PUT 为整行覆盖：保留表单未编辑的扩展字段（归档标记、机械知识库关联等），避免编辑后丢失
+    const origin = editingId.value ? cases.value.find((item) => item.id === editingId.value) : null
+    if (origin) {
+      for (const key of ['archived', 'mechId', 'era', 'plainTalk', 'prototype']) {
+        if (origin[key] !== undefined) payload[key] = origin[key]
+      }
     }
     if (editingId.value) await updateCase(editingId.value, payload)
     else await createCase(payload)
