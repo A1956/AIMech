@@ -39,28 +39,41 @@ const caseRecords = ref([])
 const quizAttempts = ref([])
 const weaknessList = ref([])
 
+/* 每屏显式绑定一个未归档案例 ID，背景图、缩略图与右侧案例卡均取该案例数据，避免按下标硬凑错配 */
 const CINEMA_COPY = [
   {
-    title: '用生物机理，<em>做可校核的机械创新</em>',
-    sub: '3D 知识星球、可交互爆炸图与多模态 AI 助教，把仿生结构从「看见」带到「拆开看、问得懂、练得会、用得上」。',
-    cta: '开始探索',
-    to: '/',
+    caseId: 2, // 蜂巢夹层：适合 3D 拆解演示
+    shortTitle: '蜂巢夹层',
+    title: '用生物机理<em>做可校核的机械创新</em>',
+    sub: '旋转缩放一键爆炸，看清蜂巢夹层',
+    brief: '六角芯层撑起轻硬壁板',
+    cta: '拆解当前结构',
+    toCase: true,
   },
   {
-    title: '把抽象机理，<em>拆成看得懂的图解</em>',
-    sub: '壁虎干黏附、荷叶自清洁、鲨鱼沟槽——旋转、缩放、一键爆炸，结构层次与装配关系一眼看清。',
-    cta: '浏览案例智库',
-    to: '/learn/cases',
+    caseId: 6, // 荷叶自清洁：对应抽象机理图解
+    shortTitle: '荷叶自清洁',
+    title: '把抽象机理<em>拆成看得懂的图解</em>',
+    sub: '看懂微纳乳突，就懂自清洁',
+    brief: '微纳乳突托起水珠不沾灰',
+    cta: '看荷叶机理图解',
+    toCase: true,
   },
   {
-    title: '问得懂，<em>多模态 AI 助教随叫随到</em>',
-    sub: '文本、图片、语音都能问；先审后答的安全预检，回答有据可依，课堂问答不断线。',
+    caseId: 4, // 鸟骨中空桁架：作为向 AI 提问的示例对象
+    shortTitle: '鸟骨轻量化',
+    title: '不懂就问<em>多模态 AI 助教小智</em>',
+    sub: '中空骨骼为啥轻？拍照问小智',
+    brief: '中空桁架如何给鸟骨减重',
     cta: '问问小智',
     to: '/learn/tutor',
   },
   {
-    title: '练得会，<em>从自测到方案设计闭环</em>',
-    sub: '答题智测定位薄弱点，学习路径按阶梯推进，智慧方案按约束生成 2–3 套可比较设计建议。',
+    caseId: 3, // 鲨鱼沟槽减阻：作为参数校核与自测设计示例
+    shortTitle: '鲨鱼沟槽减阻',
+    title: '从自测到设计<em>练出可落地的方案</em>',
+    sub: '以鲨鱼减阻为例练参数设计',
+    brief: '纵向沟槽影响减阻效果',
     cta: '开始自测',
     to: '/learn/quiz',
   },
@@ -69,29 +82,36 @@ const CINEMA_COPY = [
 const cinemaIndex = ref(0)
 const cinemaPaused = ref(false)
 const cinemaElapsed = ref(0)
-const CINEMA_DURATION = 5200
+const CINEMA_DURATION = 6000
 let cinemaTick = null
 
-const cinemaCases = computed(() =>
-  [...cases.value].sort((a, b) => Number(b.views || 0) - Number(a.views || 0)).slice(0, 4),
-)
 const cinemaSlides = computed(() =>
-  CINEMA_COPY.map((copy, index) => ({ ...copy, item: cinemaCases.value[index] || null })),
+  CINEMA_COPY.map((copy) => ({
+    ...copy,
+    item: cases.value.find((c) => Number(c.id) === Number(copy.caseId)) || null,
+  })),
 )
 const cinemaCount = computed(() => cinemaSlides.value.length)
 const currentSlide = computed(() => cinemaSlides.value[cinemaIndex.value] || CINEMA_COPY[0])
 const slideTitle = computed(() => currentSlide.value.title)
 const slideSub = computed(() => currentSlide.value.sub)
 const slideCta = computed(() => currentSlide.value.cta)
-const slideTo = computed(() => currentSlide.value.to)
+const slideTo = computed(() =>
+  currentSlide.value.toCase
+    ? (activeCase.value ? `/learn/cases/${activeCase.value.id}` : '/learn/cases')
+    : currentSlide.value.to,
+)
 const activeCase = computed(() => currentSlide.value.item || null)
 const cinemaProgress = computed(() => Math.min(100, (cinemaElapsed.value / CINEMA_DURATION) * 100))
 
-const caseBrief = (text) => {
-  const raw = String(text || '').replace(/\s+/g, ' ').trim()
-  if (!raw) return '查看案例机理、关键参数与可交互 3D 模型。'
-  return raw.length > 58 ? `${raw.slice(0, 58)}…` : raw
-}
+/** 悬浮展开的机理摘要：优先截到完整句号，避免停在半句 */
+const cardSummary = computed(() => {
+  const raw = String(activeCase.value?.principle || '').replace(/\s+/g, ' ').trim()
+  if (!raw) return ''
+  const cut = raw.slice(0, 120)
+  const lastStop = cut.lastIndexOf('。')
+  return lastStop >= 20 ? cut.slice(0, lastStop + 1) : cut
+})
 
 const stopCinema = () => {
   if (cinemaTick) {
@@ -544,26 +564,27 @@ watch(() => profile.value?.id, loadDailyGoal)
             <img :src="slide.item?.cover || heroBiomech" :alt="slide.item?.title || '仿生机械设计案例'" draggable="false" />
           </div>
           <div class="cinema__scrim" aria-hidden="true"></div>
-          <div class="cinema__progress" aria-hidden="true"><i :style="{ width: cinemaProgress + '%' }" /></div>
 
           <div class="cinema__copy">
-            <span class="cinema__eyebrow">多模态人智交互 · 机械设计学习平台</span>
             <h1 class="cinema__title" :key="`title-${cinemaIndex}`" v-html="slideTitle"></h1>
             <p class="cinema__sub" :key="`sub-${cinemaIndex}`">{{ slideSub }}</p>
             <div class="cinema__actions">
               <router-link class="btn-accent" :to="slideTo">{{ slideCta }} <span aria-hidden="true">→</span></router-link>
-              <router-link class="btn-line" to="/learn/cases">浏览案例智库 <span aria-hidden="true">↗</span></router-link>
+              <router-link class="btn-line" to="/learn/cases">浏览全部案例 <span aria-hidden="true">→</span></router-link>
             </div>
           </div>
 
-          <aside v-if="activeCase" class="cinema__aside">
+          <aside v-if="activeCase" class="cinema__aside" tabindex="0">
             <p class="cinema__aside-label">当前案例 · CASE</p>
             <h4 class="cinema__aside-title">{{ activeCase.title }}</h4>
-            <p class="cinema__aside-desc">{{ caseBrief(activeCase.principle) }}</p>
-            <div class="cinema__aside-tags">
-              <span v-for="tag in (activeCase.tags || []).slice(0, 3)" :key="tag">{{ tag }}</span>
+            <p class="cinema__aside-brief">{{ currentSlide.brief }}</p>
+            <div class="cinema__aside-more">
+              <p class="cinema__aside-desc">{{ cardSummary }}</p>
+              <div class="cinema__aside-tags">
+                <span v-for="tag in (activeCase.tags || []).slice(0, 3)" :key="tag">{{ tag }}</span>
+              </div>
+              <router-link class="cinema__aside-link" :to="`/learn/cases/${activeCase.id}`">进入案例详情 →</router-link>
             </div>
-            <router-link class="cinema__aside-link" :to="`/learn/cases/${activeCase.id}`">进入案例详情 →</router-link>
           </aside>
 
           <div class="cinema__thumbs" role="tablist" aria-label="轮播切换">
@@ -578,8 +599,14 @@ watch(() => profile.value?.id, loadDailyGoal)
               :aria-label="`第 ${idx + 1} 张：${slide.item?.title || '仿生机械设计案例'}`"
               @click="goCinema(idx)"
             >
-              <img :src="slide.item?.cover || heroBiomech" alt="" draggable="false" />
-              <span>0{{ idx + 1 }}</span>
+              <span class="cinema__thumb-img">
+                <img :src="slide.item?.cover || heroBiomech" :alt="slide.shortTitle" draggable="false" />
+                <span class="cinema__thumb-bar" aria-hidden="true">
+                  <i :style="{ width: (idx === cinemaIndex ? cinemaProgress : 0) + '%' }"></i>
+                </span>
+              </span>
+              <span class="cinema__thumb-num">0{{ idx + 1 }}</span>
+              <span class="cinema__thumb-tip" role="tooltip">{{ slide.shortTitle }}</span>
             </button>
           </div>
         </section>
@@ -750,66 +777,27 @@ watch(() => profile.value?.id, loadDailyGoal)
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(3, 13, 19, 0.74) 0%, rgba(3, 13, 19, 0.28) 18%, rgba(3, 13, 19, 0) 36%),
-    linear-gradient(0deg, rgba(3, 13, 19, 0.9) 0%, rgba(3, 13, 19, 0.52) 26%, rgba(3, 13, 19, 0.06) 56%, rgba(3, 13, 19, 0) 74%);
-}
-.cinema__progress {
-  position: absolute;
-  top: 56px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.14);
-  z-index: 9;
-}
-.cinema__progress i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #35c9b0, #7be0ad);
-  border-radius: 2px;
-  transition: width 0.08s linear;
+    linear-gradient(90deg, rgba(3, 13, 19, 0.68) 0%, rgba(3, 13, 19, 0.3) 42%, rgba(3, 13, 19, 0) 68%),
+    linear-gradient(180deg, rgba(3, 13, 19, 0.6) 0%, rgba(3, 13, 19, 0.2) 18%, rgba(3, 13, 19, 0) 34%),
+    linear-gradient(0deg, rgba(3, 13, 19, 0.88) 0%, rgba(3, 13, 19, 0.5) 26%, rgba(3, 13, 19, 0.06) 56%, rgba(3, 13, 19, 0) 74%);
 }
 .cinema__copy {
   position: absolute;
   z-index: 6;
   left: clamp(20px, 4vw, 56px);
   right: clamp(20px, 4vw, 56px);
-  bottom: 112px;
+  bottom: 156px;
   max-width: 780px;
   color: #fff;
 }
-.cinema__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #c9f3e3;
-  margin-bottom: 16px;
-}
-.cinema__eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #7be0ad;
-  box-shadow: 0 0 10px #7be0ad;
-}
 .cinema__title {
   margin: 0;
-  font-size: clamp(34px, 4.6vw, 62px);
-  line-height: 1.1;
+  font-size: clamp(34px, 4.4vw, 60px);
+  line-height: 1.14;
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   color: #fff;
-  text-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   animation: cinemaIn 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .cinema__title :deep(em) {
@@ -818,12 +806,12 @@ watch(() => profile.value?.id, loadDailyGoal)
   color: #7be0ad;
 }
 .cinema__sub {
-  margin: 16px 0 0;
-  font-size: clamp(14px, 1.25vw, 17px);
-  line-height: 1.7;
-  color: rgba(255, 255, 255, 0.86);
-  max-width: 600px;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  margin: 14px 0 0;
+  font-size: clamp(14px, 1.2vw, 16px);
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
   animation: cinemaIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.05s both;
 }
 @keyframes cinemaIn {
@@ -843,15 +831,15 @@ watch(() => profile.value?.id, loadDailyGoal)
   gap: 18px;
 }
 .btn-accent {
-  height: 46px;
-  padding: 0 26px;
+  height: 44px;
+  padding: 0 24px;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
   background: linear-gradient(135deg, #1fa97a, #0e7c86);
   color: #fff;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -864,41 +852,49 @@ watch(() => profile.value?.id, loadDailyGoal)
   box-shadow: 0 18px 40px -10px rgba(31, 169, 122, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .btn-line {
-  height: 46px;
-  padding: 0 22px;
+  height: 44px;
+  padding: 0 24px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #fff;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   text-decoration: none;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 .btn-line:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.45);
 }
 .cinema__aside {
   position: absolute;
   z-index: 7;
   right: clamp(20px, 4vw, 56px);
-  bottom: 112px;
-  width: 300px;
+  bottom: 156px;
+  width: 280px;
   padding: 18px;
   border-radius: 20px;
-  background: rgba(8, 22, 30, 0.46);
+  background: rgba(8, 22, 30, 0.44);
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   color: #fff;
   box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.6);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.cinema__aside:hover,
+.cinema__aside:focus-visible,
+.cinema__aside:focus-within {
+  background: rgba(8, 22, 30, 0.84);
+  border-color: rgba(123, 224, 173, 0.32);
+  outline: none;
 }
 .cinema__aside-label {
   font-size: 11px;
@@ -913,17 +909,36 @@ watch(() => profile.value?.id, loadDailyGoal)
   font-weight: 700;
   line-height: 1.4;
 }
+.cinema__aside-brief {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
+}
+/* 悬浮/键盘聚焦时向上平滑内扩（bottom 锚定，卡片底边不动，顶部自然向上生长，不碰底部缩略图） */
+.cinema__aside-more {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.25s ease, opacity 0.25s ease;
+}
+.cinema__aside:hover .cinema__aside-more,
+.cinema__aside:focus-visible .cinema__aside-more,
+.cinema__aside:focus-within .cinema__aside-more {
+  max-height: 320px;
+  opacity: 1;
+}
 .cinema__aside-desc {
-  margin: 8px 0 14px;
+  margin: 10px 0 12px;
   font-size: 12.5px;
   line-height: 1.75;
-  color: rgba(255, 255, 255, 0.76);
+  color: rgba(255, 255, 255, 0.84);
 }
 .cinema__aside-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .cinema__aside-tags span {
   font-size: 11px;
@@ -949,60 +964,112 @@ watch(() => profile.value?.id, loadDailyGoal)
   position: absolute;
   z-index: 8;
   left: 50%;
-  bottom: 34px;
+  bottom: 20px;
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
-  padding: 7px;
+  gap: 12px;
+  padding: 8px;
   border-radius: 16px;
-  background: rgba(6, 18, 26, 0.46);
+  background: rgba(6, 18, 26, 0.52);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 .cinema__thumb {
   position: relative;
-  width: 74px;
-  height: 44px;
+  width: 96px;
   padding: 0;
   border: 0;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.58;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.cinema__thumb-img {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 54px;
   border-radius: 10px;
   overflow: hidden;
-  cursor: pointer;
-  opacity: 0.52;
-  transition: opacity 0.25s ease, transform 0.25s ease;
   background: #0b1a22;
 }
-.cinema__thumb img {
+.cinema__thumb-img img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
-.cinema__thumb:hover {
-  opacity: 0.86;
+.cinema__thumb-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.cinema__thumb-bar i {
+  display: block;
+  height: 100%;
+  background: #7be0ad;
+}
+.cinema__thumb.is-active .cinema__thumb-bar {
+  opacity: 1;
+}
+.cinema__thumb:hover,
+.cinema__thumb:focus-visible {
+  opacity: 0.92;
+  outline: none;
 }
 .cinema__thumb.is-active {
   opacity: 1;
   transform: translateY(-2px);
+}
+.cinema__thumb.is-active .cinema__thumb-img {
   box-shadow: 0 0 0 2px #7be0ad;
 }
-.cinema__thumb span {
+.cinema__thumb-num {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.78);
+  text-align: center;
+}
+/* 悬浮缩略图浮出中文标题 tooltip */
+.cinema__thumb-tip {
   position: absolute;
-  left: 5px;
-  bottom: 4px;
-  color: #fff;
-  font-size: 9.5px;
-  font-weight: 700;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: rgba(8, 22, 30, 0.94);
+  border: 1px solid rgba(123, 224, 173, 0.35);
+  color: #e6f4f1;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 20;
+}
+.cinema__thumb:hover .cinema__thumb-tip,
+.cinema__thumb:focus-visible .cinema__thumb-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 .cinema-sheet {
   position: relative;
-  z-index: 12;
-  margin-top: -26px;
+  z-index: 1;
+  margin-top: 0;
   border-radius: 28px 28px 0 0;
   background: var(--bio-page);
-  padding-top: 26px;
+  padding-top: 24px;
   padding-bottom: 4px;
 }
 .home-flow {
@@ -1032,11 +1099,17 @@ watch(() => profile.value?.id, loadDailyGoal)
     min-height: 540px;
   }
   .cinema__copy {
-    bottom: 104px;
+    bottom: 136px;
   }
-  .cinema__thumb {
-    width: 54px;
-    height: 34px;
+  .cinema__sub {
+    white-space: normal;
+  }
+  .cinema__thumb,
+  .cinema__thumb-img {
+    width: 64px;
+  }
+  .cinema__thumb-img {
+    height: 38px;
   }
   .cinema__actions {
     gap: 12px;

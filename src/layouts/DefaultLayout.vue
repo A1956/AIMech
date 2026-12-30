@@ -194,7 +194,7 @@ watch(
 <template>
   <div class="flex min-h-screen flex-col text-paper" :class="{ 'student-shell': isStudent, 'student-cinema-home': isStudentHome }">
     <!-- 教师：原顶栏；学生：顶栏含水平导航 + 积分 -->
-    <header class="app-header sticky top-0 z-30 border-b border-[color:var(--bio-line)]" :class="{ 'app-header--cinema': isStudentHome && !homeScrolled }">
+    <header class="app-header sticky top-0 z-30 border-b border-[color:var(--bio-line)]" :class="{ 'app-header--cinema': isStudentHome && !homeScrolled, 'app-header--cinema-scrolled': isStudentHome && homeScrolled }">
       <div
         class="header-bar mx-auto flex max-w-[1440px] items-center gap-3 px-3 md:px-5"
         :class="isStudent ? 'h-14' : 'h-14 justify-between'"
@@ -282,7 +282,8 @@ watch(
         >
           <router-link
             to="/learn/rewards"
-            class="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-medium text-paper transition-colors hover:bg-accent/10 hover:text-accent xl:gap-2 xl:px-3"
+            class="nav-shop-link flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-medium text-paper transition-colors hover:bg-accent/10 hover:text-accent xl:gap-2 xl:px-3"
+            :data-tip="isGuest ? '登录后可兑换积分好礼' : `当前积分 ${points} 分 · 点击前往商城兑换`"
             :class="{ 'bg-accent/10 text-accent': route.path.startsWith('/learn/rewards') }"
             :title="`${NAV_LABELS.rewards}可购买AI服务`"
             :aria-label="isGuest ? `${NAV_LABELS.rewards}，登录后可兑换` : `${NAV_LABELS.rewards}，当前${points}积分`"
