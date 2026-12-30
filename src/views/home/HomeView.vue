@@ -449,14 +449,19 @@ const load = async () => {
   loading.value = true
   error.value = ''
   try {
+    // users 列表不对游客/匿名开放（403/401），仅用于下方「学习进度排名」，不参与首屏关键阻断
+    const studentTask =
+      !isGuest.value && profile.value?.id
+        ? fetchUsers({ role: 'student' }, { silent: true }).catch(() => [])
+        : Promise.resolve([])
     const [caseRes, courseRes, studentRes] = await Promise.all([
       fetchCases({ _sort: 'views', _order: 'desc' }),
       fetchCourses(),
-      fetchUsers({ role: 'student' }),
+      studentTask,
     ])
     cases.value = caseRes.list
     courses.value = courseRes
-    students.value = studentRes
+    students.value = Array.isArray(studentRes) ? studentRes : []
     if (profile.value?.id && !isGuest.value) {
       const tasks = [fetchUser(profile.value.id).catch(() => null)]
       if (isRealStudent.value) {
