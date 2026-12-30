@@ -16,60 +16,46 @@
   <rect x="18" y="18" width="764" height="414" rx="6" stroke="#0E7C86" stroke-width="1.4" opacity="0.55"/>
   <path d="M18 38V18h20M762 18h20v20M18 412v20h20M762 432h20v-20" stroke="#5eead4" stroke-width="2" opacity="0.7"/>
 
-  <!-- Header -->
-  <text x="38" y="44" fill="#E6EDF5" font-size="20" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1">PLANAR FOUR-BAR LINKAGE</text>
-  <text x="38" y="63" fill="#5eead4" font-size="10" font-family="Inter,system-ui,sans-serif" letter-spacing="1.4">CRANK-ROCKER MECHANISM - FOUR BARS / FOUR REVOLUTE JOINTS / ONE DEGREE OF FREEDOM</text>
+    <text x="38" y="44" fill="#E6EDF5" font-size="20" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-weight="600" letter-spacing="2">平面四杆机构</text>
+  <text x="38" y="63" fill="#5eead4" font-size="10" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" letter-spacing="1.2">曲柄摇杆机构 · 四杆四转动副 · 单自由度</text>
 
-  <!-- Fixed frame construction and crank orbit -->
-  <circle cx="170" cy="330" r="95" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 6" opacity="0.55"/>
+    <circle cx="170" cy="330" r="95" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 6" opacity="0.55"/>
   <path d="M161.7 235.4A95 95 0 0 1 205.6 241.9" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrSky)"/>
-  <!-- Ground reference line and hatching -->
-  <path d="M56 330H568" stroke="#E6EDF5" stroke-width="2.4" opacity="0.85"/>
+    <path d="M56 330H568" stroke="#E6EDF5" stroke-width="2.4" opacity="0.85"/>
   <path d="M64 348l-10 13M80 348l-10 13M96 348l-10 13M112 348l-10 13M128 348l-10 13M144 348l-10 13M160 348l-10 13M176 348l-10 13M192 348l-10 13M208 348l-10 13M224 348l-10 13M240 348l-10 13M256 348l-10 13M272 348l-10 13M288 348l-10 13M304 348l-10 13M320 348l-10 13M336 348l-10 13M352 348l-10 13M368 348l-10 13M384 348l-10 13M400 348l-10 13M416 348l-10 13M432 348l-10 13M448 348l-10 13M464 348l-10 13M480 348l-10 13M496 348l-10 13M512 348l-10 13M528 348l-10 13M544 348l-10 13" stroke="#7BE0AD" stroke-width="1.5" opacity="0.65"/>
-  <!-- Fixed bearing triangles at A and D -->
-  <path d="M156 348L170 330 184 348Z" fill="#0B1220" stroke="#7BE0AD" stroke-width="2"/>
+    <path d="M156 348L170 330 184 348Z" fill="#0B1220" stroke="#7BE0AD" stroke-width="2"/>
   <path d="M456 348L470 330 484 348Z" fill="#0B1220" stroke="#7BE0AD" stroke-width="2"/>
   <path d="M150 348H190M450 348H490" stroke="#7BE0AD" stroke-width="2.4"/>
-  <text x="58" y="380" fill="#7BE0AD" font-size="10" font-family="Inter,system-ui,sans-serif" letter-spacing="0.8">GROUND FRAME AD</text>
+  <text x="58" y="380" fill="#7BE0AD" font-size="10" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" letter-spacing="0.8">机架 AD</text>
 
-  <!-- Rocker swing arc (path of C) -->
-  <path d="M484.6 120.5A210 210 0 0 0 306.8 197.8" stroke="#f5c86b" stroke-width="2.2" stroke-dasharray="5 5" opacity="0.85" marker-start="url(#arrGold)" marker-end="url(#arrGold)"/>
-  <text x="336" y="98" text-anchor="middle" fill="#f5c86b" font-size="10" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1">ROCKER SWING</text>
+    <path d="M484.6 120.5A210 210 0 0 0 306.8 197.8" stroke="#f5c86b" stroke-width="2.2" stroke-dasharray="5 5" opacity="0.85" marker-start="url(#arrGold)" marker-end="url(#arrGold)"/>
+  <text x="336" y="98" text-anchor="middle" fill="#f5c86b" font-size="10" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-weight="600" letter-spacing="1">摇杆摆幅</text>
 
-  <!-- Pose 2: ghost configuration (dashed) -->
-  <g stroke-linecap="round" opacity="0.45">
+    <g stroke-linecap="round" opacity="0.45">
     <path d="M170 330L87.7 282.5" stroke="#38bdf8" stroke-width="6" stroke-dasharray="8 6"/>
     <path d="M87.7 282.5L325.6 177.5" stroke="#7BE0AD" stroke-width="5" stroke-dasharray="9 7"/>
     <path d="M470 330L325.6 177.5" stroke="#f5c86b" stroke-width="5" stroke-dasharray="9 7"/>
     <circle cx="87.7" cy="282.5" r="7" fill="#0B1220" stroke="#38bdf8" stroke-width="2"/>
     <circle cx="325.6" cy="177.5" r="7" fill="#0B1220" stroke="#7BE0AD" stroke-width="2"/>
   </g>
-  <text x="74" y="266" fill="#38bdf8" font-size="9.5" font-family="Inter,system-ui,sans-serif" opacity="0.8">B&apos;</text>
-  <text x="306" y="169" fill="#7BE0AD" font-size="9.5" font-family="Inter,system-ui,sans-serif" opacity="0.8">C&apos;</text>
-  <text x="44" y="222" fill="#5eead4" font-size="9" font-family="Inter,system-ui,sans-serif" opacity="0.8" letter-spacing="0.8">POSE 2 (GHOST)</text>
+  <text x="74" y="266" fill="#38bdf8" font-size="9.5" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" opacity="0.8">B&apos;</text>
+  <text x="306" y="169" fill="#7BE0AD" font-size="9.5" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" opacity="0.8">C&apos;</text>
+  <text x="44" y="222" fill="#5eead4" font-size="9" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" opacity="0.8" letter-spacing="0.8">另一位置姿态</text>
 
-  <!-- Pose 1: main solid four-bar links -->
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <!-- Coupler BC -->
-    <path d="M231.1 257.2L452.4 120.7" stroke="#7BE0AD" stroke-width="13" opacity="0.16"/>
+    <g stroke-linecap="round" stroke-linejoin="round">
+        <path d="M231.1 257.2L452.4 120.7" stroke="#7BE0AD" stroke-width="13" opacity="0.16"/>
     <path d="M231.1 257.2L452.4 120.7" stroke="#7BE0AD" stroke-width="4.5"/>
-    <path d="M231.1 257.2L452.4 120.7" stroke="#0B1220" stroke-width="1.2" stroke-dasharray="8 6"/>
-    <!-- Rocker CD -->
-    <path d="M470 330L452.4 120.7" stroke="#f5c86b" stroke-width="13" opacity="0.15"/>
+            <path d="M470 330L452.4 120.7" stroke="#f5c86b" stroke-width="13" opacity="0.15"/>
     <path d="M470 330L452.4 120.7" stroke="#f5c86b" stroke-width="4.5"/>
-    <path d="M470 330L452.4 120.7" stroke="#0B1220" stroke-width="1.2" stroke-dasharray="8 6"/>
-    <!-- Crank AB -->
-    <path d="M170 330L231.1 257.2" stroke="#38bdf8" stroke-width="13" opacity="0.18"/>
+            <path d="M170 330L231.1 257.2" stroke="#38bdf8" stroke-width="13" opacity="0.18"/>
     <path d="M170 330L231.1 257.2" stroke="#38bdf8" stroke-width="5"/>
   </g>
 
-  <!-- Link labels -->
-  <text x="254" y="300" fill="#38bdf8" font-size="10.5" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="0.8" paint-order="stroke" stroke="#0B1220" stroke-width="4">CRANK</text>
-  <text x="348" y="165" text-anchor="middle" fill="#7BE0AD" font-size="11" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1" transform="rotate(-31.7 348 165)" paint-order="stroke" stroke="#0B1220" stroke-width="4">COUPLER</text>
-  <text x="497" y="226" text-anchor="middle" fill="#f5c86b" font-size="11" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="1" transform="rotate(-94.8 497 226)" paint-order="stroke" stroke="#0B1220" stroke-width="4">ROCKER</text>
+    <text x="254" y="300" fill="#38bdf8" font-size="10.5" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-weight="600" letter-spacing="0.8" paint-order="stroke" stroke="#0B1220" stroke-width="4">曲柄</text>
+  <text x="348" y="165" text-anchor="middle" fill="#7BE0AD" font-size="11" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-weight="600" letter-spacing="1" transform="rotate(-31.7 348 165)" paint-order="stroke" stroke="#0B1220" stroke-width="4">连杆</text>
+  <text x="497" y="226" text-anchor="middle" fill="#f5c86b" font-size="11" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-weight="600" letter-spacing="1" transform="rotate(-94.8 497 226)" paint-order="stroke" stroke="#0B1220" stroke-width="4">摇杆</text>
 
-  <!-- Four revolute joints A, B, C, D (solid dots) -->
-  <g stroke-linecap="round">
+    <g stroke-linecap="round">
     <circle cx="170" cy="330" r="9" fill="#0B1220" stroke="#38bdf8" stroke-width="2.5"/>
     <circle cx="170" cy="330" r="4.5" fill="#38bdf8"/>
     <circle cx="231.1" cy="257.2" r="9" fill="#0B1220" stroke="#7BE0AD" stroke-width="2.5"/>
@@ -79,37 +65,35 @@
     <circle cx="470" cy="330" r="9" fill="#0B1220" stroke="#f5c86b" stroke-width="2.5"/>
     <circle cx="470" cy="330" r="4.5" fill="#f5c86b"/>
   </g>
-  <g font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700" fill="#E6EDF5">
+  <g font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-size="14" font-weight="700" fill="#E6EDF5">
     <text x="146" y="336">A</text>
     <text x="211" y="246">B</text>
     <text x="434" y="110">C</text>
     <text x="488" y="336">D</text>
   </g>
-  <text x="196" y="393" fill="#38bdf8" font-size="9" font-family="Inter,system-ui,sans-serif" opacity="0.85" letter-spacing="0.6">CRANK ORBIT</text>
+  <text x="196" y="393" fill="#38bdf8" font-size="9" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" opacity="0.95" letter-spacing="0.6" paint-order="stroke" stroke="#0B1220" stroke-width="4">曲柄轨迹圆</text>
 
-  <!-- Legend panel -->
-  <rect x="578" y="70" width="190" height="204" rx="6" fill="#0E7C86" fill-opacity="0.1" stroke="#0E7C86" stroke-width="1.5"/>
-  <text x="592" y="94" fill="#E6EDF5" font-size="11" font-family="Inter,system-ui,sans-serif" font-weight="600" letter-spacing="0.8">LINKAGE SPEC</text>
-  <text x="592" y="110" fill="#5eead4" font-size="9" font-family="Inter,system-ui,sans-serif" letter-spacing="0.8">GRASHOF CRANK-ROCKER</text>
+    <rect x="578" y="70" width="190" height="204" rx="6" fill="#0E7C86" fill-opacity="0.1" stroke="#0E7C86" stroke-width="1.5"/>
+  <text x="592" y="94" fill="#E6EDF5" font-size="11" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-weight="600" letter-spacing="0.8">机构参数</text>
+  <text x="592" y="110" fill="#5eead4" font-size="9" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" letter-spacing="0.8">格拉肖夫曲柄摇杆</text>
 
-  <g font-family="Inter,system-ui,sans-serif" font-size="10" stroke-linecap="round">
+  <g font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-size="10" stroke-linecap="round">
     <line x1="592" y1="132" x2="616" y2="132" stroke="#38bdf8" stroke-width="4"/>
-    <text x="624" y="136" fill="#38bdf8">CRANK (AB)</text>
+    <text x="624" y="136" fill="#38bdf8">曲柄 (AB)</text>
     <line x1="592" y1="158" x2="616" y2="158" stroke="#7BE0AD" stroke-width="4"/>
-    <text x="624" y="162" fill="#7BE0AD">COUPLER (BC)</text>
+    <text x="624" y="162" fill="#7BE0AD">连杆 (BC)</text>
     <line x1="592" y1="184" x2="616" y2="184" stroke="#f5c86b" stroke-width="4"/>
-    <text x="624" y="188" fill="#f5c86b">ROCKER (CD)</text>
+    <text x="624" y="188" fill="#f5c86b">摇杆 (CD)</text>
     <line x1="592" y1="210" x2="616" y2="210" stroke="#E6EDF5" stroke-width="2.5" stroke-dasharray="5 4" opacity="0.6"/>
-    <text x="624" y="214" fill="#E6EDF5" opacity="0.8">2ND POSITION</text>
+    <text x="624" y="214" fill="#E6EDF5" opacity="0.8">另一位置姿态</text>
   </g>
   <path d="M592 226H754" stroke="#0E7C86" stroke-width="1" opacity="0.6"/>
-  <text x="592" y="245" fill="#7BE0AD" font-size="9" font-family="Inter,system-ui,sans-serif" letter-spacing="0.5">S+L &lt; P+Q (GRASHOF)</text>
-  <text x="592" y="261" fill="#E6EDF5" font-size="9" font-family="Inter,system-ui,sans-serif" opacity="0.7" letter-spacing="0.5">CRANK ROTATES 360 DEG</text>
+  <text x="592" y="245" fill="#7BE0AD" font-size="9" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" letter-spacing="0.5">s + l ≤ p + q（格拉肖夫）</text>
+  <text x="592" y="261" fill="#E6EDF5" font-size="9" font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" opacity="0.7" letter-spacing="0.5">曲柄整周回转 360°</text>
 
-  <!-- Lower right principle note -->
-  <g font-family="Inter,system-ui,sans-serif" font-size="10" letter-spacing="0.6">
-    <text x="578" y="312" fill="#5eead4">A-B  INPUT ROTATION</text>
-    <text x="578" y="332" fill="#7BE0AD">B-C  COUPLER MOTION</text>
-    <text x="578" y="352" fill="#f5c86b">C-D  OUTPUT OSCILLATION</text>
+    <g font-family="Inter,'Microsoft YaHei',system-ui,sans-serif" font-size="10" letter-spacing="0.6">
+    <text x="578" y="312" fill="#5eead4">A-B  曲柄输入回转</text>
+    <text x="578" y="332" fill="#7BE0AD">B-C  连杆平面运动</text>
+    <text x="578" y="352" fill="#f5c86b">C-D  摇杆输出摆动</text>
   </g>
 </svg>

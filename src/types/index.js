@@ -247,8 +247,8 @@ export const COVER_OPTIONS = [
   { src: '/covers/lotus.jpg', label: '荷叶自清洁' },
   { src: '/covers/kingfisher.jpg', label: '翠鸟喙形' },
   { src: '/covers/snake.jpg', label: '蛇形运动' },
-  { src: '/covers/waterclock.svg', label: '水运仪象台' },
-  { src: '/covers/fourbar.svg', label: '四杆机构' },
+  { src: '/covers/waterclock.jpg', label: '水运仪象台' },
+  { src: '/covers/fourbar.jpg', label: '四杆机构' },
 ]
 
 export const PRESET_TAGS = [

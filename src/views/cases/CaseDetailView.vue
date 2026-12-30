@@ -6,6 +6,7 @@ import { fetchCase, fetchCases, patchCase } from '@/api/case'
 import { createRecord } from '@/api/record'
 import CaseCard from '@/components/business/CaseCard.vue'
 import CaseShortVideo from '@/components/business/CaseShortVideo.vue'
+import MechLinkageSim from '@/components/business/MechLinkageSim.vue'
 import LazyMount from '@/components/common/LazyMount.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StateView from '@/components/common/StateView.vue'
@@ -173,7 +174,9 @@ onMounted(load)
               </div>
             </div>
 
-            <LazyMount :min-height="380" root-margin="300px 0px">
+            <!-- 机械经典案例：转速可调的实时机构演示；其余仿生案例沿用原短视频播放器 -->
+            <MechLinkageSim v-if="isMech" :key="item.mechId" :mech-id="item.mechId" />
+            <LazyMount v-else :min-height="380" root-margin="300px 0px">
               <CaseShortVideo :case-id="item.id" :title="item.title" />
             </LazyMount>
 
