@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { detectWebGL, getDeviceTier } from '@/utils/webgl'
@@ -55,6 +55,31 @@ let hasPointer = false
 let hoveredId = null
 let selectedId = null
 let isCoreHovered = false
+
+// —— 内核长按 3 秒进入助教（与双击共用 80px 热区与同一 enter-core 出口） ——
+const CORE_HIT_RADIUS = 80
+const HOLD_DURATION_MS = 3000
+const HOLD_MOVE_TOLERANCE = 10
+const RING_RADIUS = 64
+const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
+const coreHoldColor = new THREE.Color('#ffe08a')
+const tmpCoreColor = new THREE.Color()
+
+const holdActive = ref(false)
+const holdProgress = ref(0)
+const holdRemainSeconds = computed(() => Math.max(0, 3 * (1 - holdProgress.value)).toFixed(1))
+const ringDashOffset = computed(() => (RING_CIRCUMFERENCE * (1 - holdProgress.value)).toFixed(2))
+
+let holdTimer = 0
+let holdProgressInterval = 0
+let holdStartAt = 0
+let holdStartX = 0
+let holdStartY = 0
+let holdPointerId = null
+let holdTriggered = false
+let holdMoved = false
+let hadSelectionOnCoreDown = false
+let holdVisual = 0 // 金色光晕增强插值系数（0..1），松手/取消后平滑回落
 
 // —— 工具 ——
 const mulberry32 = (seed) => () => {
@@ -495,6 +520,98 @@ const updateLabels = () => {
   })
 }
 
+const isCorePointInRect = (clientX, clientY, rect) => {
+  if (!rect || !rect.width || !rect.height) return false
+  const dx = clientX - (rect.left + rect.width / 2)
+  const dy = clientY - (rect.top + rect.height / 2)
+  return dx * dx + dy * dy < CORE_HIT_RADIUS * CORE_HIT_RADIUS
+}
+const isPrimaryPress = (e) => e.pointerType !== 'mouse' || e.button === 0
+
+function removeHoldWindowListeners() {
+  window.removeEventListener('pointermove', onHoldPointerMove)
+  window.removeEventListener('pointerup', onHoldPointerUp)
+  window.removeEventListener('pointercancel', onHoldPointerCancel)
+  window.removeEventListener('blur', onHoldWindowBlur)
+}
+
+function clearHoldVisuals() {
+  if (holdTimer) clearTimeout(holdTimer)
+  if (holdProgressInterval) clearInterval(holdProgressInterval)
+  holdTimer = 0
+  holdProgressInterval = 0
+  holdActive.value = false
+  holdProgress.value = 0
+}
+
+function cancelHold() {
+  clearHoldVisuals()
+  removeHoldWindowListeners()
+}
+
+function resetHoldFlags() {
+  holdPointerId = null
+  holdMoved = false
+  hadSelectionOnCoreDown = false
+}
+
+const startHold = (clientX, clientY, pointerId) => {
+  cancelHold()
+  holdTriggered = false
+  holdMoved = false
+  holdStartAt = performance.now()
+  holdStartX = clientX
+  holdStartY = clientY
+  holdPointerId = pointerId
+  holdActive.value = true
+  holdProgress.value = 0
+  window.addEventListener('pointermove', onHoldPointerMove)
+  window.addEventListener('pointerup', onHoldPointerUp)
+  window.addEventListener('pointercancel', onHoldPointerCancel)
+  window.addEventListener('blur', onHoldWindowBlur)
+  // 用墙钟定时器保证 3 秒触发，不依赖 WebGL 帧率；进度环仅作视觉刷新
+  holdProgressInterval = setInterval(() => {
+    if (holdActive.value) {
+      holdProgress.value = Math.min(1, (performance.now() - holdStartAt) / HOLD_DURATION_MS)
+    }
+  }, 80)
+  holdTimer = setTimeout(() => {
+    if (!holdActive.value || holdTriggered) return
+    holdTriggered = true
+    cancelHold()
+    emit('enter-core')
+  }, HOLD_DURATION_MS)
+}
+
+function onHoldPointerMove(e) {
+  if (e.pointerId !== holdPointerId) return
+  const dist = Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY)
+  if (dist > HOLD_MOVE_TOLERANCE) {
+    // 位移超容差：取消长按并交还原有拖拽旋转
+    holdMoved = true
+    cancelHold()
+  }
+}
+
+function onHoldPointerUp(e) {
+  if (e.pointerId !== holdPointerId) return
+  const shortClickClear = !holdTriggered && !holdMoved && hadSelectionOnCoreDown
+  cancelHold()
+  resetHoldFlags()
+  if (shortClickClear && selectedId) clearSelection()
+}
+
+function onHoldPointerCancel(e) {
+  if (e.pointerId !== holdPointerId) return
+  cancelHold()
+  resetHoldFlags()
+}
+
+function onHoldWindowBlur() {
+  cancelHold()
+  resetHoldFlags()
+}
+
 const onPointerMove = (e) => {
   const rect = stageRef.value.getBoundingClientRect()
   pointerScreen.x = e.clientX - rect.left
@@ -505,12 +622,8 @@ const onPointerMove = (e) => {
   )
   hasPointer = true
 
-  // 悬浮核心判定：指针靠近屏幕中心（内核光晕投影区）
-  const cx = rect.width / 2
-  const cy = rect.height / 2
-  const dx = pointerScreen.x - cx
-  const dy = pointerScreen.y - cy
-  isCoreHovered = dx * dx + dy * dy < 80 * 80
+  // 悬浮核心判定：指针靠近屏幕中心（内核光晕投影区，与双击/长按共用 80px 热区）
+  isCoreHovered = isCorePointInRect(e.clientX, e.clientY, rect)
   stageRef.value.style.cursor = isCoreHovered || hoveredId ? 'pointer' : 'grab'
 }
 
@@ -524,7 +637,16 @@ const onPointerLeave = () => {
   }
 }
 
-const onPointerDown = () => {
+const onPointerDown = (e) => {
+  if (!isPrimaryPress(e)) return
+  const rect = stageRef.value.getBoundingClientRect()
+  if (isCorePointInRect(e.clientX, e.clientY, rect)) {
+    // 内核 80px 热区优先识别为内核长按：不弹节点详情卡，松手短按时保留原有取消选中行为
+    hadSelectionOnCoreDown = Boolean(selectedId)
+    startHold(e.clientX, e.clientY, e.pointerId)
+    return
+  }
+  hadSelectionOnCoreDown = false
   if (hoveredId) {
     const node = nodes.find((n) => n.id === hoveredId)
     selectedId = hoveredId
@@ -542,11 +664,32 @@ const onPointerDown = () => {
 }
 
 const onDoubleClick = (e) => {
-  const rect = stageRef.value.getBoundingClientRect()
-  const dx = e.clientX - rect.left - rect.width / 2
-  const dy = e.clientY - rect.top - rect.height / 2
-  // 双击内核光晕区域（与悬浮判定同一阈值 80px）→ 进入 AI 助教
-  if (dx * dx + dy * dy < 80 * 80) emit('enter-core')
+  if (!stageRef.value) return
+  // 双击内核光晕区域（与悬浮/长按同一阈值 80px）→ 进入 AI 助教
+  if (isCorePointInRect(e.clientX, e.clientY, stageRef.value.getBoundingClientRect())) {
+    emit('enter-core')
+  }
+}
+
+const onContextMenu = (e) => {
+  if (holdActive.value || (stageRef.value && isCorePointInRect(e.clientX, e.clientY, stageRef.value.getBoundingClientRect()))) {
+    e.preventDefault()
+  }
+}
+
+// 无 WebGL 静态降级内核：与 3D 一致的长按 3 秒与中心 80px 双击
+const onFallbackPointerDown = (e) => {
+  if (!isPrimaryPress(e)) return
+  if (isCorePointInRect(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())) {
+    hadSelectionOnCoreDown = false
+    startHold(e.clientX, e.clientY, e.pointerId)
+  }
+}
+
+const onFallbackDoubleClick = (e) => {
+  if (isCorePointInRect(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())) {
+    emit('enter-core')
+  }
 }
 
 const clearSelection = () => {
@@ -557,7 +700,11 @@ const clearSelection = () => {
 }
 
 const onKeydown = (e) => {
-  if (e.key === 'Escape') clearSelection()
+  if (e.key === 'Escape') {
+    cancelHold()
+    resetHoldFlags()
+    clearSelection()
+  }
 }
 
 // —— 生命周期 ——
@@ -614,10 +761,14 @@ const init = () => {
   createLabels()
   buildPlanets()
 
+  renderer.domElement.style.userSelect = 'none'
+  renderer.domElement.style.webkitUserSelect = 'none'
+  renderer.domElement.style.webkitTouchCallout = 'none'
   renderer.domElement.addEventListener('pointermove', onPointerMove)
   renderer.domElement.addEventListener('pointerleave', onPointerLeave)
   renderer.domElement.addEventListener('pointerdown', onPointerDown)
   renderer.domElement.addEventListener('dblclick', onDoubleClick)
+  renderer.domElement.addEventListener('contextmenu', onContextMenu)
   window.addEventListener('keydown', onKeydown)
 
   resizeObserver = new ResizeObserver(() => {
@@ -643,11 +794,16 @@ const init = () => {
     })
 
     if (coreSprite && haloSprite) {
-      const target = isCoreHovered ? coreHoverColor : coreIdleColor
-      coreSprite.material.color.lerp(target, 0.12)
-      haloSprite.material.color.lerp(target, 0.12)
-      const coreScale = isCoreHovered ? 1.75 : 1.6
-      const haloScale = isCoreHovered ? 4.5 : 4.2
+      const holdTarget = holdActive.value ? 0.35 + holdProgress.value * 0.65 : 0
+      holdVisual += (holdTarget - holdVisual) * (holdActive.value ? 0.22 : 0.12)
+      if (!holdActive.value && holdVisual < 0.001) holdVisual = 0
+      const target = tmpCoreColor.copy(isCoreHovered || holdVisual > 0 ? coreHoverColor : coreIdleColor).lerp(coreHoldColor, holdVisual)
+      coreSprite.material.color.lerp(target, 0.14)
+      haloSprite.material.color.lerp(target, 0.14)
+      coreSprite.material.opacity = Math.min(1, 0.9 + holdVisual * 0.1)
+      haloSprite.material.opacity = Math.min(1, 0.55 + holdVisual * 0.4)
+      const coreScale = (isCoreHovered ? 1.75 : 1.6) + holdVisual * 0.8
+      const haloScale = (isCoreHovered ? 4.5 : 4.2) + holdVisual * 1.5
       const t = clock.elapsedTime
       const pulse = reduced.value ? 0 : isCoreHovered ? 0.03 : 0.05
       coreSprite.scale.setScalar(coreScale * (1 + Math.sin(t * 1.1) * pulse))
@@ -666,12 +822,15 @@ const dispose = () => {
   rafId = 0
   resizeObserver?.disconnect()
   resizeObserver = null
+  cancelHold()
+  resetHoldFlags()
   window.removeEventListener('keydown', onKeydown)
   if (renderer) {
     renderer.domElement?.removeEventListener('pointermove', onPointerMove)
     renderer.domElement?.removeEventListener('pointerleave', onPointerLeave)
     renderer.domElement?.removeEventListener('pointerdown', onPointerDown)
     renderer.domElement?.removeEventListener('dblclick', onDoubleClick)
+    renderer.domElement?.removeEventListener('contextmenu', onContextMenu)
   }
   controls?.dispose()
   controls = null
@@ -710,10 +869,47 @@ defineExpose({ clearSelection })
 <template>
   <div class="kg3d" :class="{ 'is-fallback': !supported }">
     <div v-if="supported" ref="stageRef" class="kg3d__stage" role="img" aria-label="仿生机械知识星球三维模型" />
-    <div v-if="supported" class="kg3d__core-label" aria-hidden="true">AI+机械</div>
-    <div v-else class="kg3d__fallback">
-      <div class="kg3d__fallback-globe" aria-hidden="true">
-        <span class="kg3d__core-label">AI+机械</span>
+    <div v-if="supported" class="kg3d__core-label" :class="{ 'is-holding': holdActive }" aria-hidden="true">AI+机械</div>
+    <div v-if="holdActive && supported" class="kg3d__hold-ui" aria-hidden="true">
+      <svg class="kg3d__hold-ring" viewBox="0 0 144 144" width="144" height="144">
+        <circle class="kg3d__hold-track" cx="72" cy="72" :r="RING_RADIUS" />
+        <circle
+          class="kg3d__hold-bar"
+          cx="72"
+          cy="72"
+          :r="RING_RADIUS"
+          :stroke-dasharray="RING_CIRCUMFERENCE"
+          :style="{ strokeDashoffset: ringDashOffset }"
+        />
+      </svg>
+      <div class="kg3d__hold-tip">继续按住 {{ holdRemainSeconds }}s · 松开取消</div>
+    </div>
+    <div v-if="!supported" class="kg3d__fallback">
+      <div
+        class="kg3d__fallback-globe"
+        role="button"
+        tabindex="0"
+        aria-label="AI助教内核：双击或长按3秒进入"
+        @pointerdown="onFallbackPointerDown"
+        @dblclick="onFallbackDoubleClick"
+        @contextmenu.prevent
+        @keydown.enter="emit('enter-core')"
+      >
+        <span class="kg3d__core-label" :class="{ 'is-holding': holdActive }" aria-hidden="true">AI+机械</span>
+        <div v-if="holdActive" class="kg3d__hold-ui" aria-hidden="true">
+          <svg class="kg3d__hold-ring" viewBox="0 0 144 144" width="144" height="144">
+            <circle class="kg3d__hold-track" cx="72" cy="72" :r="RING_RADIUS" />
+            <circle
+              class="kg3d__hold-bar"
+              cx="72"
+              cy="72"
+              :r="RING_RADIUS"
+              :stroke-dasharray="RING_CIRCUMFERENCE"
+              :style="{ strokeDashoffset: ringDashOffset }"
+            />
+          </svg>
+          <div class="kg3d__hold-tip">继续按住 {{ holdRemainSeconds }}s · 松开取消</div>
+        </div>
       </div>
       <p class="kg3d__fallback-text">当前设备暂不支持 3D 渲染</p>
       <p class="kg3d__fallback-sub">已为你展示知识星球的静态示意</p>
@@ -734,6 +930,9 @@ defineExpose({ clearSelection })
   position: absolute;
   inset: 0;
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .kg3d__stage:active {
   cursor: grabbing;
@@ -755,6 +954,56 @@ defineExpose({ clearSelection })
   text-shadow: 0 0 8px rgba(90, 200, 255, 0.9);
   white-space: nowrap;
   pointer-events: none;
+}
+.kg3d__core-label.is-holding {
+  border-color: rgba(245, 200, 107, 0.75);
+  color: #ffe8b5;
+  text-shadow: 0 0 10px rgba(245, 200, 107, 0.85);
+}
+.kg3d__hold-ui {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  width: 144px;
+  height: 144px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.kg3d__hold-ring {
+  display: block;
+  width: 144px;
+  height: 144px;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.kg3d__hold-track {
+  fill: none;
+  stroke: rgba(5, 11, 18, 0.5);
+  stroke-width: 5.5;
+}
+.kg3d__hold-bar {
+  fill: none;
+  stroke: #ffd87a;
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(245, 200, 107, 0.85));
+}
+.kg3d__hold-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(20, 14, 4, 0.8);
+  border: 1px solid rgba(245, 200, 107, 0.45);
+  color: #ffe3a3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 16px rgba(245, 200, 107, 0.25);
 }
 .kg3d__vignette {
   position: absolute;
@@ -839,6 +1088,10 @@ defineExpose({ clearSelection })
   place-items: center;
   width: 220px;
   height: 220px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   border-radius: 50%;
   background:
     radial-gradient(circle at 35% 35%, rgba(90, 200, 255, 0.25), transparent 60%),

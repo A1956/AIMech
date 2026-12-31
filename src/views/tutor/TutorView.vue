@@ -28,6 +28,7 @@ import { useTutorSpeech } from '@/composables/useTutorSpeech'
 import { SUGGESTED_PROMPTS } from '@/types'
 import { MECH_CATEGORIES, MECH_KNOWLEDGE } from '@/data/mechKnowledge'
 import { formatDate } from '@/utils/format'
+import { renderMarkdown, stripMarkdownForSpeech } from '@/utils/markdown'
 import { abortActiveReply, createTutorReply, llmConfigured } from '@/utils/tutorEngine'
 import { ttsConfigured } from '@/utils/ttsEngine'
 
@@ -751,7 +752,7 @@ const send = async (preset = '', options = {}) => {
       item.id === draftId ? { ...saved, notice: reply.notice || '' } : item,
     )
 
-    speakIfEnabled(reply.content)
+    speakIfEnabled(stripMarkdownForSpeech(reply.content))
 
     const title = (text || '图片提问').slice(0, 18)
     // 游客降级会话仅存在于前端；改标题失败不中断本次问答
@@ -797,9 +798,13 @@ const onToggleVoice = (on) => {
   }
 }
 
+const assistantHtml = (content, withCaret) =>
+  renderMarkdown(content) + (withCaret ? '<span class="tutor-caret" aria-hidden="true"></span>' : '')
+
 const replaySpeech = (content) => {
-  if (!content) return
-  speak(content)
+  const clean = stripMarkdownForSpeech(content)
+  if (!clean) return
+  speak(clean)
 }
 
 /** 语音输入开关：开始前备份文本，识别结果追加其后 */
@@ -990,13 +995,18 @@ onUnmounted(() => {
                         class="h-24 w-24 rounded-lg border border-[color:var(--bio-line)]"
                       />
                     </div>
-                    <p class="tutor-stream-text whitespace-pre-wrap">
+                    <p v-if="msg.role === 'user'" class="tutor-stream-text whitespace-pre-wrap">
                       <span>{{ msg.content }}</span><span
                         v-if="msg.pending || (streaming && String(msg.id).startsWith('tmp-'))"
                         class="tutor-caret"
                         aria-hidden="true"
                       />
                     </p>
+                    <div
+                      v-else
+                      class="tutor-md"
+                      v-html="assistantHtml(msg.content, msg.pending || (streaming && String(msg.id).startsWith('tmp-')))"
+                    ></div>
                     <p v-if="msg.notice" class="mt-2 text-xs text-mist">{{ msg.notice }}</p>
                     <CaseRefCard v-if="msg.refCaseId && caseMap[msg.refCaseId]" :item="caseMap[msg.refCaseId]" />
                     <MechModel3D v-if="msg.refMechId" :mech-id="msg.refMechId" />
@@ -1338,6 +1348,84 @@ onUnmounted(() => {
   background: rgba(96, 165, 250, 0.24);
   color: #e8f3ff;
   box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.26);
+}
+
+/* 助教回复 Markdown 排版（v-html 子元素需经 :deep 命中，且不能用 pre-wrap 否则标签换行会多出空行） */
+.tutor-md { white-space: normal; min-width: 0; }
+.tutor-md :deep(p) { margin: 0.4rem 0; }
+.tutor-md :deep(> :first-child) { margin-top: 0; }
+.tutor-md :deep(> :last-child) { margin-bottom: 0; }
+.tutor-md :deep(h2),
+.tutor-md :deep(h3),
+.tutor-md :deep(h4),
+.tutor-md :deep(h5) {
+  margin: 0.65rem 0 0.35rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--bio-paper);
+}
+.tutor-md :deep(h2) { font-size: 1.18rem; }
+.tutor-md :deep(h3) { font-size: 1.1rem; }
+.tutor-md :deep(h4) { font-size: 1.02rem; }
+.tutor-md :deep(h5) { font-size: 0.95rem; }
+.tutor-md :deep(h2:first-child),
+.tutor-md :deep(h3:first-child),
+.tutor-md :deep(h4:first-child),
+.tutor-md :deep(h5:first-child) { margin-top: 0; }
+.tutor-md :deep(ul),
+.tutor-md :deep(ol) {
+  margin: 0.4rem 0;
+  padding-left: 1.35rem;
+}
+.tutor-md :deep(li + li) { margin-top: 0.2rem; }
+.tutor-md :deep(li > ul),
+.tutor-md :deep(li > ol) { margin: 0.2rem 0; }
+.tutor-md :deep(strong) { font-weight: 700; color: inherit; }
+.tutor-md :deep(a) {
+  color: var(--bio-teal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+.tutor-md :deep(a:hover) { opacity: 0.85; }
+.tutor-md :deep(code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em;
+  padding: 0.1em 0.36em;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--bio-teal) 14%, transparent);
+  color: inherit;
+  white-space: normal;
+}
+.tutor-md :deep(pre) {
+  margin: 0.5rem 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--bio-ink) 82%, #000);
+  border: 1px solid var(--bio-line);
+  overflow-x: auto;
+  line-height: 1.6;
+}
+.tutor-md :deep(pre code) {
+  padding: 0;
+  background: none;
+  font-size: 0.82rem;
+  white-space: pre;
+}
+.tutor-md :deep(blockquote) {
+  margin: 0.45rem 0;
+  padding: 0.2rem 0 0.2rem 0.75rem;
+  border-left: 3px solid color-mix(in srgb, var(--bio-teal) 65%, transparent);
+  background: color-mix(in srgb, var(--bio-teal) 6%, transparent);
+  border-radius: 0 0.35rem 0.35rem 0;
+  color: color-mix(in srgb, var(--bio-paper) 86%, transparent);
+}
+.tutor-md :deep(blockquote > :first-child) { margin-top: 0; }
+.tutor-md :deep(blockquote > :last-child) { margin-bottom: 0; }
+.tutor-md :deep(hr) {
+  margin: 0.6rem 0;
+  border: 0;
+  border-top: 1px solid var(--bio-line);
 }
 
 .tutor-hello { max-width: 760px; margin: 0.25rem auto 0; width: 100%; }

@@ -81,7 +81,7 @@ const enterTutor = () => {
       <span class="planet-tip__sep">·</span>
       <span>点击节点查看详情</span>
       <span class="planet-tip__sep">·</span>
-      <span>双击内核进入 AI 助教</span>
+      <span>双击或长按 3 秒内核进入 AI 助教</span>
     </div>
 
     <!-- 色彩图例 -->
